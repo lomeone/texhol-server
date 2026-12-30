@@ -1,0 +1,278 @@
+# TEXHOL API v2 초안 (PRD 9210890, DESIGN-SPEC v2 기준). 구현 전 합의용.
+# 형식: 날짜 "YYYY-MM-DD"(영업일), 시각 "HH:mm", 일시 ISO-8601(+09:00). 금액은 원 단위 정수.
+# 인증: Authorization: Bearer <token>. publicStores, publicStore, login 외에는 모두 필요.
+# 매장은 로그인 계정에서 정한다(storeId 인자 없음). 다른 매장의 ID는 NOT_FOUND.
+# 오류: errors[].extensions.code (아래 ErrorCode), message는 화면용이 아니다.
+
+type Query {
+    # 공개
+    publicStores: [PublicStore!]!
+    publicStore(id: ID!): PublicStore          # 없으면 null → 404
+
+    # 스태프·점장
+    me: Account!
+    businessDay: BusinessDay!                  # 현재 영업일 (S-02)
+    gameSession(id: ID!): GameSession!         # S-03. 스태프는 현재 영업일만
+    businessReport(date: String!): BusinessDay!  # S-04. 지난 날짜는 점장만
+    games(includeInactive: Boolean = false): [Game!]!
+
+    # 점장
+    accounts: [Account!]!
+}
+
+type Mutation {
+    login(input: LoginInput!): LoginPayload!
+    logout: Boolean!
+
+    # 게임 (S-02, S-03)
+    openGameSession(input: OpenGameSessionInput!): GameSessionPayload!
+    updateGameSessionStatus(input: UpdateGameSessionStatusInput!): GameSessionPayload!
+    closeBusinessDay(input: CloseBusinessDayInput!): BusinessDay!
+
+    # 예약
+    addReservations(input: AddReservationsInput!): AddReservationsPayload!
+    updateReservation(input: UpdateReservationInput!): GameSessionPayload!
+    cancelReservation(input: CancelReservationInput!): GameSessionPayload!
+
+    # 참가
+    checkInReservation(input: CheckInReservationInput!): EntryPayload!
+    addWalkInEntry(input: AddWalkInEntryInput!): EntryPayload!
+    addRebuy(input: AddRebuyInput!): EntryPayload!
+    setEntryOut(input: SetEntryOutInput!): EntryPayload!
+
+    # 정정
+    updateBuyIn(input: UpdateBuyInInput!): EntryPayload!
+    deleteRebuy(input: DeleteRebuyInput!): EntryPayload!
+    cancelEntry(input: CancelEntryInput!): GameSessionPayload!
+    renameEntry(input: RenameEntryInput!): EntryPayload!
+
+    # 점장
+    createGame(input: GameInput!): Game!
+    updateGame(id: ID!, input: GameInput!): Game!
+    updateStore(input: UpdateStoreInput!): Store!
+    createStaffAccount(input: CreateStaffAccountInput!): Account!
+    setAccountActive(input: SetAccountActiveInput!): Account!
+}
+
+# ---------- 공개 (닉네임·금액·안내문 필드가 타입에 없다) ----------
+
+type PublicStore {
+    id: ID!
+    name: String!
+    location: String!
+    address: String
+    imageUrl: String!
+    reservationNotice: String
+    reservationUrl: String
+    openGameCount: Int!          # 오늘 영업일의 종료되지 않은 게임 수
+    todayGames: [PublicGameSession!]!   # 종료 포함. 영업일 시간순, 종료는 뒤
+}
+
+type PublicGameSession {
+    id: ID!
+    name: String!
+    round: Int!                  # 부
+    startTime: String!
+    status: GameSessionStatus!
+    waitingCount: Int!
+    minPlayers: Int
+}
+
+# ---------- 매장·계정 ----------
+
+type Account {
+    id: ID!
+    loginId: String!
+    name: String!
+    role: Role!
+    active: Boolean!
+    store: Store!
+}
+
+enum Role { OWNER STAFF }
+
+type Store {
+    id: ID!
+    name: String!
+    location: String!
+    address: String
+    imageUrl: String!
+    reservationNotice: String
+    reservationUrl: String
+}
+
+# ---------- 게임 ----------
+
+type Game {                        # 게임 종류
+    id: ID!
+    name: String!
+    scheduleType: ScheduleType!
+    dayOfWeek: Int
+    startTime: String!
+    buyInAmount: Int!
+    rebuyAmount: Int!
+    rebuyLimit: Int              # null 무제한, 0이면 첫 리바이부터 경고
+    minPlayers: Int
+    description: String          # 봇 안내문
+    active: Boolean!
+    nextRound: Int!              # 오늘 열면 몇 부가 되는지
+}
+
+enum ScheduleType { DAILY WEEKLY MONTHLY CUSTOM }
+
+type BusinessDay {
+    date: String!
+    gameSessions: [GameSession!]!
+    payments: PaymentSummary!    # 그 날 전체 합계
+}
+
+type GameSession {                 # 게임 한 회차
+    id: ID!
+    businessDate: String!
+    game: Game!
+    round: Int!
+    startTime: String!
+    status: GameSessionStatus!
+    waitingCount: Int!           # 대기
+    entryCount: Int!             # 인원
+    activeCount: Int!            # 참가 중
+    totalEntries: Int!           # 바인 + 리바이
+    reservations: [Reservation!]!  # WAITING만, 접수 번호순
+    entries: [GameEntry!]!         # 최신 등록이 앞
+    payments: PaymentSummary!
+}
+
+enum GameSessionStatus { RECRUITING EARLY_CLOSE CLOSED }
+
+type Reservation {
+    id: ID!
+    number: Int!                 # 접수 번호 (게임 안에서 재사용 안 함)
+    nickname: String!
+    arrivalTime: String          # null이면 "현장"
+}
+
+type GameEntry {
+    id: ID!
+    nickname: String!
+    status: GameEntryStatus!
+    fromReservation: Boolean!
+    buyIns: [BuyIn!]!            # 시간순
+    rebuyCount: Int!
+    createdAt: String!
+}
+
+enum GameEntryStatus { ALIVE SIT_OUT }
+
+type BuyIn {
+    id: ID!
+    type: BuyInType!
+    paymentMethod: PaymentMethod!
+    amount: Int!
+    createdAt: String!
+}
+
+enum BuyInType { INITIAL RE_BUY }
+enum PaymentMethod { CASH CARD POINTS }
+
+type PaymentSummary {
+    cash: MethodSummary!
+    card: MethodSummary!
+    points: MethodSummary!
+    total: MethodSummary!
+}
+
+type MethodSummary {
+    buyIn: Tally!
+    rebuy: Tally!
+    total: Tally!
+}
+
+type Tally {
+    count: Int!
+    amount: Int!
+}
+
+# ---------- 입력·응답 ----------
+# requestId: 클라이언트가 만드는 UUID. 같은 requestId 재전송은 다시 실행하지 않고 현재 상태를 돌려준다.
+#            같은 requestId에 다른 입력이면 REQUEST_ID_CONFLICT(앞 요청이 이미 저장됨).
+
+input LoginInput { loginId: String!  password: String! }
+type LoginPayload { token: String!  expiresAt: String!  account: Account! }
+
+input OpenGameSessionInput { requestId: ID!  gameId: ID!  startTime: String! }
+input UpdateGameSessionStatusInput { gameSessionId: ID!  status: GameSessionStatus! }
+input CloseBusinessDayInput { date: String! }
+
+type GameSessionPayload { gameSession: GameSession! }
+type EntryPayload { entry: GameEntry!  gameSession: GameSession! }
+
+input AddReservationsInput {
+    requestId: ID!
+    gameSessionId: ID!
+    nicknames: [String!]!
+    arrivalTime: String
+}
+type AddReservationsPayload {
+    gameSession: GameSession!
+    added: [Reservation!]!
+    rejected: [RejectedNickname!]!
+}
+type RejectedNickname { nickname: String!  reason: RejectReason! }
+enum RejectReason { BLANK TOO_LONG ALREADY_WAITING ALREADY_ENTERED }
+
+input UpdateReservationInput { reservationId: ID!  nickname: String!  arrivalTime: String }
+input CancelReservationInput { reservationId: ID! }
+
+input CheckInReservationInput { requestId: ID!  reservationId: ID!  paymentMethod: PaymentMethod!  amount: Int! }
+input AddWalkInEntryInput { requestId: ID!  gameSessionId: ID!  nickname: String!  paymentMethod: PaymentMethod!  amount: Int! }
+input AddRebuyInput { requestId: ID!  entryId: ID!  paymentMethod: PaymentMethod!  amount: Int!  allowOverLimit: Boolean = false }
+input SetEntryOutInput { entryId: ID!  out: Boolean! }
+
+input UpdateBuyInInput { buyInId: ID!  paymentMethod: PaymentMethod!  amount: Int! }
+input DeleteRebuyInput { buyInId: ID! }
+input CancelEntryInput { entryId: ID! }
+input RenameEntryInput { entryId: ID!  nickname: String! }
+
+input GameInput {
+    name: String!
+    scheduleType: ScheduleType!
+    dayOfWeek: Int
+    startTime: String!
+    buyInAmount: Int!
+    rebuyAmount: Int!
+    rebuyLimit: Int
+    minPlayers: Int
+    description: String
+    active: Boolean!
+}
+
+input UpdateStoreInput {
+    location: String!
+    address: String
+    imageUrl: String!            # http(s) URL. 업로드 API 없음
+    reservationNotice: String
+    reservationUrl: String       # http(s)
+}
+
+input CreateStaffAccountInput { loginId: String!  name: String!  password: String! }
+input SetAccountActiveInput { accountId: ID!  active: Boolean! }
+
+enum ErrorCode {
+    UNAUTHENTICATED
+    FORBIDDEN
+    NOT_FOUND
+    INVALID_INPUT
+    LOGIN_FAILED
+    LOGIN_LOCKED
+    DUPLICATE_GAME_NAME
+    DUPLICATE_LOGIN_ID
+    DUPLICATE_NICKNAME        # updateReservation, renameEntry, addWalkInEntry
+    GAME_NOT_RECRUITING       # 예약 추가
+    GAME_SESSION_CLOSED       # 참가·리바이·아웃·정정
+    INVALID_STATUS_CHANGE
+    INACTIVE_GAME
+    RESERVATION_NOT_WAITING
+    ENTRY_OUT                 # 아웃 상태 리바이
+    REBUY_LIMIT_EXCEEDED      # allowOverLimit=true면 저장
+    REQUEST_ID_CONFLICT
+}
