@@ -72,6 +72,12 @@ class GameSettings(
             minPlayers = command.minPlayers,
             active = command.active
         )
+        try {
+            // 커밋 때 flush되면 동시 수정의 유니크 위반을 여기서 잡지 못한다.
+            gameRepository.saveAndFlush(game)
+        } catch (e: DataIntegrityViolationException) {
+            duplicateName()
+        }
         return gameViews.of(game)
     }
 

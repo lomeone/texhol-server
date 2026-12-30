@@ -23,7 +23,10 @@ import java.time.Clock
 import java.time.LocalDate
 import java.time.LocalTime
 
-/** 게임 열기, 상태 변경, 영업 마감, 영업일·게임 조회. */
+/**
+ * 게임 열기, 상태 변경, 영업 마감, 영업일·게임 조회.
+ * 변경하는 트랜잭션은 잠금 조회(`findForUpdate…`)를 가장 먼저 한다(MySQL REPEATABLE READ).
+ */
 @Service
 class GameSessionOperations(
     private val gameRepository: GameRepository,
@@ -79,15 +82,13 @@ class GameSessionOperations(
         if (principal.role != AccountRole.OWNER && date < today.minusDays(1)) {
             throw TexholException(TexholErrorCode.FORBIDDEN)
         }
-        val store = storeRepository.findByIdOrNull(principal.storeId)
-            ?: throw TexholException(TexholErrorCode.NOT_FOUND)
-
-        val sessions = gameSessionRepository.findForUpdateByDate(store, date)
+        // 잠금 조회가 이 트랜잭션의 첫 조회여야 한다. 기다리는 동안 커밋된 게임과 예약까지 보고 마감한다.
+        val sessions = gameSessionRepository.findForUpdateByDate(principal.storeId, date)
         sessions.filter { it.status != GameSessionStatus.CLOSED }.forEach {
             it.changeStatus(GameSessionStatus.CLOSED, byOwner = principal.role == AccountRole.OWNER)
             cancelWaitingReservations(it)
         }
-        logger.info { "Business day closed: storeId=${store.id}, date=$date, accountId=${principal.accountId}" }
+        logger.info { "Business day closed: storeId=${principal.storeId}, date=$date, accountId=${principal.accountId}" }
         return BusinessDayView(date, gameViews.of(sessions))
     }
 

@@ -110,7 +110,7 @@ class GameSessionOperationsTest : StringSpec({
         val session = GameSession.create(store, game, 1, today)
         val waiting = Reservation(session, Player(nickname = "대기"), "현장")
         val registered = Reservation(session, Player(nickname = "참가"), "현장").apply { register() }
-        every { sessionRepository.findForUpdateByDate(store, today) } returns listOf(session)
+        every { sessionRepository.findForUpdateByDate(store.id, today) } returns listOf(session)
         every { reservationRepository.findByGameSession(session) } returns listOf(waiting, registered)
 
         operations.closeBusinessDay(staff, today)
@@ -121,7 +121,7 @@ class GameSessionOperationsTest : StringSpec({
     }
 
     "스태프는 직전 영업일까지만 마감하고 미래 영업일은 누구도 마감하지 않는다" {
-        every { sessionRepository.findForUpdateByDate(store, any()) } returns emptyList()
+        every { sessionRepository.findForUpdateByDate(store.id, any()) } returns emptyList()
 
         operations.closeBusinessDay(staff, today.minusDays(1))
         codeOf { operations.closeBusinessDay(staff, today.minusDays(2)) } shouldBe TexholErrorCode.FORBIDDEN

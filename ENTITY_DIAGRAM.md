@@ -1,5 +1,7 @@
 # Entity Diagram
 
+> `GameSession`의 제약·인덱스·상태 전이는 v2 기준이다. 그 밖에 코드와 다른 부분이 있으면 `docs/v2/`와 `schema/texhol_ddl.sql`이 우선한다.
+
 ## Texhol — 홀덤 매장 운영
 
 ```mermaid
@@ -45,7 +47,9 @@ erDiagram
         Long    game_session_id PK
         Long    store_id        FK
         Long    game_type_id    FK
-        Int     session         "NOT NULL"
+        Int     session         "NOT NULL  부"
+        LocalDate businessDate  "NOT NULL  06:00 기준"
+        LocalTime startTime     "NOT NULL"
         String  status          "RECRUITING|EARLY_CLOSE|CLOSED"
         LocalDateTime createdAt
         LocalDateTime updatedAt
@@ -98,10 +102,11 @@ stateDiagram-v2
 
     state "GameSession" as GS {
         [*] --> RECRUITING
-        RECRUITING --> EARLY_CLOSE : earlyClose()
-        RECRUITING --> CLOSED      : close()
-        EARLY_CLOSE --> RECRUITING : reOpen()
-        EARLY_CLOSE --> CLOSED     : close()
+        RECRUITING --> EARLY_CLOSE : 예약 마감
+        RECRUITING --> CLOSED      : 종료
+        EARLY_CLOSE --> RECRUITING : 접수 재개
+        EARLY_CLOSE --> CLOSED     : 종료
+        CLOSED --> EARLY_CLOSE     : 재개(점장)
     }
 ```
 
@@ -172,7 +177,7 @@ graph TD
 | `players` | `nickname` | 닉네임 중복 불가 |
 | `games` | `(store_id, game_type, session)` | 매장·유형·회차 조합 |
 | `game_types` | `(store_id, name)` | 매장 내 게임 유형명 |
-| `game_sessions` | `(store_id, game_type_id, session)` | 매장·유형·회차 조합 |
+| `game_sessions` | `(game_id, business_date, session)` | 영업일·게임 종류 안의 부 |
 | `game_entries` | `(game_session_id, player_id)` | 세션 내 플레이어 중복 참가 불가 |
 | `reservations` | `(game_session_id, player_id)` | 세션 내 플레이어 중복 예약 불가 |
 
@@ -180,7 +185,6 @@ graph TD
 
 | 테이블 | 인덱스 컬럼 | 목적 |
 |---|---|---|
-| `game_sessions` | `(store_id, status)` | 매장별 진행 중 세션 조회 |
-| `game_sessions` | `game_type_id` | 게임 유형별 세션 조회 |
+| `game_sessions` | `(store_id, business_date)` | 매장의 영업일 게임 조회 |
 | `game_entries` | `player_id` | 플레이어별 참가 이력 조회 |
 | `reservations` | `player_id` | 플레이어별 예약 조회 |

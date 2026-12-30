@@ -18,9 +18,10 @@ interface GameSessionRepository : JpaRepository<GameSession, Long> {
     @Query("select s from GameSession s where s.id = :id")
     fun findForUpdate(@Param("id") id: Long): GameSession?
 
+    /** 매장을 먼저 읽지 않도록 ID로 받는다. 잠금 전에 읽으면 그 시점의 스냅샷만 보인다. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select s from GameSession s where s.store = :store and s.businessDate = :date order by s.id")
-    fun findForUpdateByDate(@Param("store") store: Store, @Param("date") date: LocalDate): List<GameSession>
+    @Query("select s from GameSession s where s.store.id = :storeId and s.businessDate = :date order by s.id")
+    fun findForUpdateByDate(@Param("storeId") storeId: Long, @Param("date") date: LocalDate): List<GameSession>
 
     @Query("select coalesce(max(s.round), 0) from GameSession s where s.game = :game and s.businessDate = :date")
     fun lastRound(@Param("game") game: Game, @Param("date") date: LocalDate): Int
