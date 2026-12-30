@@ -42,4 +42,4 @@ API 계약 초안은 [schema.graphqls](schema.graphqls).
 
 ## 검수에서 넘긴 조건
 
-- 스태프의 직전 영업일 마감은 PRD에 문장이 없다(planner에게 반영 요청, D-118과 함께 결정). S4에서 `BusinessDay.payments`를 붙일 때 이 응답으로 스태프에게 지난 영업일 결제 합계가 나가지 않게 한다.
+- 스태프는 직전 영업일까지 마감할 수 있고 그 영업일의 조회·기록은 거부한다(PRD AC-172). S4에서 `BusinessDay.payments`를 붙일 때 이 응답으로 스태프에게 지난 영업일 결제 합계가 나가지 않게 한다.
