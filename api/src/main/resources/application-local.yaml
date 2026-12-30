@@ -1,0 +1,30 @@
+# 로컬 검증용(--spring.profiles.active=local). AWS를 쓰지 않고 로컬 MySQL에 접속한다.
+# 비밀값은 넣지 않고 환경 변수로 받는다.
+spring:
+  graphql:
+    graphiql:
+      enabled: true
+    schema:
+      introspection:
+        enabled: true
+
+dgs:
+  graphql:
+    graphiql:
+      enabled: true
+    introspection:
+      enabled: true
+
+texhol:
+  database:
+    datasource:
+      primary:
+        hostname: ${TEXHOL_DB_HOST:127.0.0.1}
+        port: ${TEXHOL_DB_PORT:3306}
+        username: ${TEXHOL_DB_USERNAME:texhol}
+        password: ${TEXHOL_DB_PASSWORD:}
+      read-only:
+        hostname: ${TEXHOL_DB_HOST:127.0.0.1}
+        port: ${TEXHOL_DB_PORT:3306}
+        username: ${TEXHOL_DB_USERNAME:texhol}
+        password: ${TEXHOL_DB_PASSWORD:}

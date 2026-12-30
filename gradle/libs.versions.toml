@@ -59,6 +59,9 @@ dgs-extended-scalars = { module = "com.netflix.graphql.dgs:graphql-dgs-extended-
 dgs-extended-validation = { module = "com.netflix.graphql.dgs:graphql-dgs-extended-validation" }
 dgs-spring-boot-micrometer = { module = "com.netflix.graphql.dgs:graphql-dgs-spring-boot-micrometer" }
 
+# password hashing (version from spring boot bom)
+spring-security-crypto = { module = "org.springframework.security:spring-security-crypto" }
+
 # database
 h2 = { module = "com.h2database:h2", version.ref = "h2" }
 mysql = { module = "com.mysql:mysql-connector-j", version.ref = "mysql" }

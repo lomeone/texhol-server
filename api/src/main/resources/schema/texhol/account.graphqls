@@ -1,0 +1,53 @@
+type Account {
+    id: ID!
+    loginId: String!
+    name: String!
+    role: Role!
+    active: Boolean!
+    store: Store!
+}
+
+enum Role {
+    OWNER
+    STAFF
+}
+
+type Store {
+    id: ID!
+    name: String!
+    location: String!
+    address: String
+    imageUrl: String!
+}
+
+extend type Query {
+    accounts: [Account!]! @ownerOnly
+}
+
+extend type Mutation {
+    createStaffAccount(input: CreateStaffAccountInput!): Account! @ownerOnly
+    setAccountActive(input: SetAccountActiveInput!): Account! @ownerOnly
+}
+
+input LoginInput {
+    loginId: String!
+    password: String!
+}
+
+type LoginPayload {
+    token: String!
+    "ISO-8601(+09:00). 마지막 사용 시점부터 12시간 연장된다."
+    expiresAt: String!
+    account: Account!
+}
+
+input CreateStaffAccountInput {
+    loginId: String!
+    name: String!
+    password: String!
+}
+
+input SetAccountActiveInput {
+    accountId: ID!
+    active: Boolean!
+}

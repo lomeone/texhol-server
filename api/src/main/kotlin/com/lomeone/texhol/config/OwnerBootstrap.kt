@@ -1,0 +1,35 @@
+package com.lomeone.texhol.config
+
+import com.lomeone.texhol.account.service.BootstrapOwner
+import com.lomeone.texhol.account.service.BootstrapOwnerCommand
+import org.springframework.boot.ApplicationArguments
+import org.springframework.boot.ApplicationRunner
+import org.springframework.boot.context.properties.ConfigurationProperties
+import org.springframework.boot.context.properties.EnableConfigurationProperties
+import org.springframework.context.annotation.Configuration
+
+@ConfigurationProperties("texhol.bootstrap-owner")
+data class OwnerBootstrapProperties(
+    val storeId: Long? = null,
+    val loginId: String? = null,
+    val name: String = "점장",
+    val password: String? = null
+)
+
+/**
+ * 매장의 첫 점장 계정을 환경 변수로 만든다(1차는 서비스 운영자 화면이 없다, D-101).
+ * 값이 없거나 그 매장에 점장이 이미 있으면 아무것도 하지 않는다.
+ */
+@Configuration
+@EnableConfigurationProperties(OwnerBootstrapProperties::class)
+class OwnerBootstrap(
+    private val properties: OwnerBootstrapProperties,
+    private val bootstrapOwner: BootstrapOwner
+) : ApplicationRunner {
+    override fun run(args: ApplicationArguments) {
+        val storeId = properties.storeId ?: return
+        val loginId = properties.loginId?.ifBlank { null } ?: return
+        val password = properties.password?.ifBlank { null } ?: return
+        bootstrapOwner(BootstrapOwnerCommand(storeId, loginId, properties.name, password))
+    }
+}

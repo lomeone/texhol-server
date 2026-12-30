@@ -1,12 +1,28 @@
-schema {
-    query: Query
-    mutation: Mutation
-}
+# 인증: Authorization: Bearer <token>. @public 표시가 없는 연산은 로그인이 필요하다.
+# 매장은 로그인 계정에서 정한다. 다른 매장의 ID는 NOT_FOUND.
+# 오류: errors[].extensions.code (ErrorCode).
+
+"로그인 없이 호출할 수 있다."
+directive @public on FIELD_DEFINITION
+
+"점장만 호출할 수 있다."
+directive @ownerOnly on FIELD_DEFINITION
 
 type Query {
-    _empty: String
+    me: Account!
 }
 
 type Mutation {
-    _empty: String
+    login(input: LoginInput!): LoginPayload! @public
+    logout: Boolean!
+}
+
+enum ErrorCode {
+    UNAUTHENTICATED
+    FORBIDDEN
+    NOT_FOUND
+    INVALID_INPUT
+    LOGIN_FAILED
+    LOGIN_LOCKED
+    DUPLICATE_LOGIN_ID
 }

@@ -46,7 +46,10 @@ class DataSourceConfig {
     private val logger = KotlinLogging.logger {}
 
     data class DataSourceConfigProperties(
-        val secretId: String,
+        val secretId: String = "",
+        /** 로컬 검증용. 지정하면 Secrets Manager를 부르지 않는다. */
+        val username: String? = null,
+        val password: String? = null,
         val hostname: String,
         val port: String,
         val databaseName: String,
@@ -61,10 +64,15 @@ class DataSourceConfig {
         val password: String
     )
 
+    private fun resolveSecret(properties: DataSourceConfigProperties, secretRegistry: SecretRegistry): DataSourceSecret =
+        properties.username
+            ?.let { DataSourceSecret(username = it, password = properties.password.orEmpty()) }
+            ?: runBlocking { secretRegistry.getSecret(properties.secretId, DataSourceSecret::class) }
+
     @Bean
     fun texholPrimaryDatasourceProperties(secretRegistry: SecretRegistry): DataSourceProperties.Relational {
         logger.debug { "Texhol Primary DataSource Config - Host: ${primary.hostname}, Port: ${primary.port}, SecretId: ${primary.secretId}" }
-        val secret = runBlocking { secretRegistry.getSecret(primary.secretId, DataSourceSecret::class) }
+        val secret = resolveSecret(primary, secretRegistry)
         logger.debug { "Texhol Primary DataSource Secret - Username: ${secret.username}, Password: ${"*".repeat(secret.password.length)}" }
 
         return DataSourceProperties.Relational(
@@ -88,7 +96,7 @@ class DataSourceConfig {
 
     @Bean
     fun texholReadOnlyDatasourceProperties(secretRegistry: SecretRegistry): DataSourceProperties.Relational {
-        val secret = runBlocking { secretRegistry.getSecret(readOnly.secretId, DataSourceSecret::class) }
+        val secret = resolveSecret(readOnly, secretRegistry)
 
         return DataSourceProperties.Relational(
             host = readOnly.hostname,
