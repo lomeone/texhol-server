@@ -22,7 +22,7 @@ class SchemaAccessTest : StringSpec({
     fun fieldsWith(directive: String) = rootFields().filter { it.hasDirective(directive) }.map { it.name }
 
     "로그인 없이 부를 수 있는 연산은 정해진 것뿐이다" {
-        fieldsWith(AuthInstrumentation.PUBLIC) shouldContainExactlyInAnyOrder listOf("login")
+        fieldsWith(AuthInstrumentation.PUBLIC) shouldContainExactlyInAnyOrder listOf("login", "logout")
     }
 
     "점장 전용 연산" {

@@ -193,6 +193,8 @@ texhol 사용자 화면 또는 운영 도구에서 GraphQL API를 호출한다. 
 
 ## 10. API 요구사항
 
+> v2로 전환 중이다. 아래 목록의 연산은 제거됐고, 새 API는 [docs/v2/PLAN.md](docs/v2/PLAN.md)를 본다.
+
 TEXHOL API는 GraphQL 스키마를 통해 제공된다.
 
 ### Query

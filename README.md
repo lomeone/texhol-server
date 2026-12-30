@@ -67,6 +67,7 @@ TEXHOL_BOOTSTRAP_STORE_ID=1 TEXHOL_BOOTSTRAP_LOGIN_ID=owner1 TEXHOL_BOOTSTRAP_PA
 스태프 로그인은 HttpOnly 세션 쿠키를 쓴다. 매장의 첫 점장은 `TEXHOL_BOOTSTRAP_STORE_ID`,
 `TEXHOL_BOOTSTRAP_LOGIN_ID`, `TEXHOL_BOOTSTRAP_PASSWORD`를 넣고 기동하면 만들어진다.
 그 매장에 점장이 이미 있으면 아무것도 하지 않으므로, 만든 뒤에는 환경 변수를 지운다.
+값이 잘못됐으면(없는 매장, 이미 쓰는 아이디 등) 서버는 기동하고 `Owner bootstrap failed` 로그만 남긴다.
 
 ## DB 마이그레이션
 

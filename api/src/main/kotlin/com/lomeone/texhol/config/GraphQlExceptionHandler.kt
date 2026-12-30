@@ -48,7 +48,6 @@ class GraphQlExceptionHandler : DataFetcherExceptionHandler {
     private fun codeOf(exception: Throwable): String = when (exception) {
         is TexholException -> exception.code.name
         is EunioaException -> codeOf(exception.errorCode.exceptionCategory)
-        is IllegalArgumentException -> TexholErrorCode.INVALID_INPUT.name
         else -> INTERNAL_ERROR
     }
 

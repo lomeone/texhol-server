@@ -1,7 +1,7 @@
 # TEXHOL API v2 초안 (PRD 9210890, DESIGN-SPEC v2 기준). 구현 전 합의용.
 # 형식: 날짜 "YYYY-MM-DD"(영업일), 시각 "HH:mm", 일시 ISO-8601(+09:00). 금액은 원 단위 정수.
 # 인증: login이 HttpOnly 세션 쿠키(texhol_session)를 심는다. 웹은 같은 출처 프록시(/api/graphql)로 호출한다.
-#       publicStores, publicStore, login 외에는 모두 필요. 마지막 사용 뒤 12시간 만료.
+#       publicStores, publicStore, login, logout 외에는 모두 필요. 마지막 사용 뒤 12시간 만료.
 # 매장은 로그인 계정에서 정한다(storeId 인자 없음). 다른 매장의 ID는 NOT_FOUND.
 # 오류: HTTP 200 + errors[].extensions.code (아래 ErrorCode). message는 화면용이 아니다.
 #       INVALID_INPUT은 extensions.field에 틀린 입력 이름이 온다.
@@ -30,7 +30,7 @@ type Query {
 
 type Mutation {
     login(input: LoginInput!): LoginPayload!
-    logout: Boolean!
+    logout: Boolean!   # 로그인 없이도 호출 가능(만료된 쿠키를 지운다)
 
     # 게임 (S-02, S-03)
     openGameSession(input: OpenGameSessionInput!): GameSessionPayload!

@@ -15,9 +15,7 @@ import io.kotest.matchers.nulls.shouldBeNull
 import io.kotest.matchers.nulls.shouldNotBeNull
 import io.kotest.matchers.shouldBe
 import io.mockk.every
-import io.mockk.just
 import io.mockk.mockk
-import io.mockk.runs
 import io.mockk.verify
 import java.time.Clock
 import java.time.Instant
@@ -74,7 +72,7 @@ class AccountAccessTest : BehaviorSpec({
         val owner = Account(store, "owner1", "점장", "hash", AccountRole.OWNER)
         every { accountRepository.findById(1L) } returns Optional.of(staff)
         every { accountRepository.findById(2L) } returns Optional.of(owner)
-        every { sessionRepository.deleteByAccount(any()) } just runs
+        every { sessionRepository.deleteByAccount(any()) } returns 1
 
         When("자기 매장의 스태프면") {
             setAccountActive(SetAccountActiveCommand(store.id, 1L, false))

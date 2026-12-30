@@ -15,6 +15,9 @@
 -- ============================================================================
 
 -- Drop tables in reverse order (to handle foreign key constraints)
+DROP TABLE IF EXISTS account_sessions;
+DROP TABLE IF EXISTS accounts;
+DROP TABLE IF EXISTS login_attempts;
 DROP TABLE IF EXISTS buy_in_records;
 DROP TABLE IF EXISTS game_entries;
 DROP TABLE IF EXISTS reservations;
@@ -176,8 +179,10 @@ CREATE TABLE login_attempts (
     login_id VARCHAR(50) NOT NULL COMMENT '시도한 아이디 (PK)',
     failed_count INT NOT NULL DEFAULT 0 COMMENT '연속 실패 횟수',
     locked_until DATETIME(6) NULL COMMENT '잠금 해제 일시',
+    last_attempted_at DATETIME(6) NOT NULL COMMENT '마지막 시도 일시',
 
-    PRIMARY KEY (login_id)
+    PRIMARY KEY (login_id),
+    KEY idx_login_attempts_last_attempted_at (last_attempted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='로그인 실패 기록';
 
 -- ============================================================================
