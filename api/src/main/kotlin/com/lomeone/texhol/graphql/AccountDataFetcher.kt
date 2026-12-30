@@ -19,6 +19,8 @@ import com.lomeone.texhol.account.service.SetAccountActive
 import com.lomeone.texhol.account.service.SetAccountActiveCommand
 import com.lomeone.texhol.common.TexholErrorCode
 import com.lomeone.texhol.common.TexholException
+import com.lomeone.texhol.security.clearSession
+import com.lomeone.texhol.security.issueSession
 import com.lomeone.texhol.security.principal
 import com.lomeone.texhol.security.token
 import com.netflix.graphql.dgs.DgsComponent
@@ -44,13 +46,15 @@ class AccountDataFetcher(
         getAccounts.byStore(environment.principal.storeId).map { it.toGraphQL() }
 
     @DgsMutation
-    fun login(@InputArgument input: LoginInput): LoginPayload =
+    fun login(@InputArgument input: LoginInput, environment: DataFetchingEnvironment): LoginPayload =
         when (val result = login(LoginCommand(input.loginId, input.password))) {
-            is LoginResult.Success -> LoginPayload(
-                token = result.token,
-                expiresAt = result.expiresAt.toGraphQL(),
-                account = getAccounts.byId(result.account.id).toGraphQL()
-            )
+            is LoginResult.Success -> {
+                environment.graphQlContext.issueSession(result.token)
+                LoginPayload(
+                    expiresAt = result.expiresAt.toGraphQL(),
+                    account = getAccounts.byId(result.account.id).toGraphQL()
+                )
+            }
             LoginResult.Failed -> throw TexholException(TexholErrorCode.LOGIN_FAILED)
             LoginResult.Locked -> throw TexholException(TexholErrorCode.LOGIN_LOCKED)
         }
@@ -58,6 +62,7 @@ class AccountDataFetcher(
     @DgsMutation
     fun logout(environment: DataFetchingEnvironment): Boolean {
         environment.token?.let { logout(it) }
+        environment.graphQlContext.clearSession()
         return true
     }
 

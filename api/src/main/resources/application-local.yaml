@@ -4,9 +4,6 @@ spring:
   graphql:
     graphiql:
       enabled: true
-    schema:
-      introspection:
-        enabled: true
 
 dgs:
   graphql:
@@ -16,6 +13,9 @@ dgs:
       enabled: true
 
 texhol:
+  session:
+    # 로컬은 http다.
+    cookie-secure: false
   database:
     datasource:
       primary:

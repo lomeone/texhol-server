@@ -1,4 +1,4 @@
-# 인증: Authorization: Bearer <token>. @public 표시가 없는 연산은 로그인이 필요하다.
+# 인증: login이 HttpOnly 세션 쿠키(texhol_session)를 심는다. @public 표시가 없는 연산은 로그인이 필요하다.
 # 매장은 로그인 계정에서 정한다. 다른 매장의 ID는 NOT_FOUND.
 # 오류: errors[].extensions.code (ErrorCode).
 

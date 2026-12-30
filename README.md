@@ -3,6 +3,11 @@
 TEXHOL의 백엔드. 홀덤 매장, 게임 세션, 예약, 플레이어, 바이인/리바이를 관리하는 GraphQL API다.
 상세 요구사항은 [TEXHOL.md](TEXHOL.md), 엔티티는 [ENTITY_DIAGRAM.md](ENTITY_DIAGRAM.md)를 본다.
 
+## API 상태
+
+v2로 옮기는 중이다. 지금 GraphQL로 열린 것은 로그인과 계정 관리뿐이고, 게임·예약·참가 연산은
+[docs/v2/PLAN.md](docs/v2/PLAN.md)의 순서대로 새 모양으로 들어온다.
+
 ## 구현된 도메인
 
 현재 구현된 주요 도메인은 다음과 같습니다.
@@ -43,6 +48,30 @@ api
 ```
 
 Java 21과, 내부 `eunoia` 의존성을 받기 위한 `GITHUB_ACTOR`·`GITHUB_TOKEN`이 필요하다.
+
+## 로컬 실행
+
+기본 설정(`application.yaml`)은 운영 DB를 가리킨다. 로컬에서는 반드시 `local` 프로필을 쓴다.
+
+```bash
+# 빈 MySQL에 schema/texhol_ddl.sql을 적용한 뒤
+TEXHOL_DB_USERNAME=root TEXHOL_DB_PASSWORD=... \
+TEXHOL_BOOTSTRAP_STORE_ID=1 TEXHOL_BOOTSTRAP_LOGIN_ID=owner1 TEXHOL_BOOTSTRAP_PASSWORD=... \
+./gradlew :api:bootRun --args='--spring.profiles.active=local'
+```
+
+`local` 프로필은 AWS를 부르지 않고, GraphiQL과 introspection을 켜고, 세션 쿠키의 `Secure`를 끈다.
+
+## 계정
+
+스태프 로그인은 HttpOnly 세션 쿠키를 쓴다. 매장의 첫 점장은 `TEXHOL_BOOTSTRAP_STORE_ID`,
+`TEXHOL_BOOTSTRAP_LOGIN_ID`, `TEXHOL_BOOTSTRAP_PASSWORD`를 넣고 기동하면 만들어진다.
+그 매장에 점장이 이미 있으면 아무것도 하지 않으므로, 만든 뒤에는 환경 변수를 지운다.
+
+## DB 마이그레이션
+
+이미 `texhol_ddl.sql`을 적용한 DB는 `schema/migrations/`의 파일을 번호순으로 **배포 전에** 적용한다.
+`ddl-auto=validate`라서 빠지면 기동하지 않는다. 새 DB는 `texhol_ddl.sql`만 적용한다.
 
 ## 배포
 

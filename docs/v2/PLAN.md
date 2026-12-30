@@ -10,7 +10,7 @@ API 계약 초안은 [schema.graphqls](schema.graphqls).
 | 스키마 | 새로 짠다. 기존 연산은 v2가 대체하는 PR에서 제거 | 웹을 새로 만들고, 봇은 이 API를 쓰지 않는다 |
 | 인증 | DB에 저장하는 불투명 토큰(해시만 저장)을 HttpOnly·Secure·SameSite=Lax 쿠키로 보낸다. 마지막 사용 뒤 12시간 만료 | 계정 비활성화 즉시 차단(AC-151). 엔드포인트가 `application/json` POST만 받고 CORS를 열지 않아 다른 사이트에서 호출할 수 없다. 봇 인증은 S6에서 따로 |
 | 비밀번호 | BCrypt(`spring-security-crypto`) | AC-168 |
-| 로그인 잠금 | 5회 연속 실패 시 15분(설정값) | AC-112의 "일정 시간"을 15분으로 정함 |
+| 로그인 잠금 | 5회 연속 실패 시 15분 | AC-112의 "일정 시간"을 15분으로 정함 |
 | 매장 범위 | 계정의 매장에서 정함. 다른 매장 ID는 `NOT_FOUND` | AC-114, DAC-31 |
 | 손님 | `players`를 매장별로(`store_id`, `nickname`). API는 닉네임을 받는다 | GAPS 3장, `"dummy"` 결함 제거 |
 | 동시성 | 게임 안의 변경은 게임 행을 잠그고(`FOR UPDATE`) 처리 | 접수 번호, 중복 참가, 리바이 한도 |

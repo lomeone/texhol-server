@@ -35,7 +35,6 @@ input LoginInput {
 }
 
 type LoginPayload {
-    token: String!
     "ISO-8601(+09:00). 마지막 사용 시점부터 12시간 연장된다."
     expiresAt: String!
     account: Account!
