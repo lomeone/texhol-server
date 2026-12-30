@@ -55,7 +55,7 @@ class EntryCorrections(
     fun deleteRebuy(principal: Principal, buyInId: Long): EntryResult {
         val session = lock(principal, buyInRepository.findGameSessionId(buyInId))
         val entry = find(buyInRepository.findEntryId(buyInId) ?: notFound())
-        val before = entry.buyIns.find { it.id == buyInId }?.describe() ?: notFound()
+        val before = entry.buyIns.find { it.id == buyInId }?.describeRemoved() ?: notFound()
         entry.deleteRebuy(buyInId)
         gameEntryRepository.flush()
         recorder.record(principal, session.id, CorrectionAction.DELETE_REBUY, buyInId, before, null)
@@ -67,8 +67,8 @@ class EntryCorrections(
     fun cancelEntry(principal: Principal, entryId: Long): GameSessionView {
         val session = lock(principal, gameEntryRepository.findGameSessionId(entryId))
         val entry = find(entryId)
-        val before = "nickname=${entry.player.nickname}, reservationId=${entry.reservationId}, " +
-            "buyIns=[${entry.buyIns.joinToString("; ") { it.describe() }}]"
+        val before = "nickname=${entry.player.nickname}, status=${entry.status}, createdAt=${entry.createdAt}, " +
+            "reservationId=${entry.reservationId}, buyIns=[${entry.buyIns.joinToString("; ") { it.describeRemoved() }}]"
         entry.reservationId
             ?.let { reservationRepository.findByIdOrNull(it) }
             ?.takeIf { it.status == ReservationStatus.REGISTERED }
@@ -117,6 +117,8 @@ class EntryCorrections(
         EntryResult(entryViews.of(entry), gameViews.of(session))
 
     private fun BuyIn.describe() = "type=$type, method=$paymentMethod, amount=$amount"
+
+    private fun BuyIn.describeRemoved() = "${describe()}, createdAt=$createdAt"
 
     private fun notFound(): Nothing = throw TexholException(TexholErrorCode.NOT_FOUND)
 }

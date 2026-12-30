@@ -33,12 +33,13 @@ import java.time.ZoneId
 import java.util.Optional
 
 /** 게임 하나와 그 안의 예약·참가를 메모리에 두는 가짜 repository. 닉네임은 대소문자를 구분하지 않는다. */
-class ReservationFixture {
+class ReservationFixture(businessDate: LocalDate = LocalDate.of(2026, 12, 30)) {
     private val clock = Clock.fixed(Instant.parse("2026-12-30T11:00:00Z"), ZoneId.of("Asia/Seoul"))
     private val store = Store("매장", "서울", null, "https://example.com/a.png")
     private val game = Game(store, "데일리", ScheduleType.DAILY, null, null, rebuyLimit = 1)
-    val session = GameSession.create(store, game, 1, LocalDate.of(2026, 12, 30))
+    val session = GameSession.create(store, game, 1, businessDate)
     val staff = Principal(1, store.id, AccountRole.STAFF)
+    val owner = Principal(3, store.id, AccountRole.OWNER)
     val otherStore = Principal(2, store.id + 1, AccountRole.OWNER)
 
     private var lastEntryId = 0L

@@ -199,9 +199,12 @@ type MethodSummary {
     total: Tally!
 }
 
+# 합계 금액은 32비트(약 21억)를 넘을 수 있어 Long 스칼라다. JSON 숫자로 온다. 건별 amount는 Int.
+scalar Long
+
 type Tally {
     count: Int!
-    amount: Int!
+    amount: Long!
 }
 
 # ---------- 입력·응답 ----------

@@ -28,4 +28,15 @@ class PaymentSummaryTest : StringSpec({
         summary.total.rebuy shouldBe Tally(1, 30000)
         summary.total.total shouldBe Tally(4, 130000)
     }
+
+    "합계가 32비트를 넘어도 계산한다" {
+        val summary = PaymentSummary.of(
+            listOf(
+                Row(PaymentMethod.CASH, BuyInType.INITIAL, 22, 2_200_000_000),
+                Row(PaymentMethod.CARD, BuyInType.RE_BUY, 22, 2_200_000_000)
+            )
+        )
+
+        summary.total.total shouldBe Tally(44, 4_400_000_000)
+    }
 })

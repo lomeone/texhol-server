@@ -98,6 +98,14 @@ class GameSessionOperationsTest : StringSpec({
         past.status shouldBe GameSessionStatus.CLOSED
     }
 
+    "영업일 현황의 지난 날짜는 점장만 본다" {
+        every { sessionRepository.findByStoreAndBusinessDate(store, any()) } returns emptyList()
+
+        codeOf { operations.businessDay(staff, today.minusDays(1)) } shouldBe TexholErrorCode.FORBIDDEN
+        operations.businessDay(staff, today).date shouldBe today
+        operations.businessDay(owner, today.minusDays(1)).date shouldBe today.minusDays(1)
+    }
+
     "다른 매장의 게임은 없는 것으로 본다" {
         val session = GameSession.create(store, game, 1, today)
         every { sessionRepository.findForUpdate(5L) } returns session

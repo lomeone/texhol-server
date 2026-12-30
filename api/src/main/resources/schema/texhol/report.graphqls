@@ -1,7 +1,10 @@
+"32비트를 넘는 정수. JSON 숫자로 온다."
+scalar Long
+
 "건수와 금액(원)."
 type Tally {
     count: Int!
-    amount: Int!
+    amount: Long!
 }
 
 type MethodSummary {

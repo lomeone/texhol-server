@@ -34,6 +34,7 @@ tasks {
         schemaPaths = mutableListOf("$projectDir/src/main/resources/schema")
         packageName = "com.lomeone.generated"
         generateClientv2 = true
+        typeMapping = mutableMapOf("Long" to "kotlin.Long")
     }
 }
 

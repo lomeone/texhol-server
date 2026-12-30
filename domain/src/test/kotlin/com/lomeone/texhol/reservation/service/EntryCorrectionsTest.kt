@@ -9,6 +9,7 @@ import com.lomeone.texhol.reservation.entity.ReservationStatus
 import io.kotest.assertions.throwables.shouldThrow
 import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
+import java.time.LocalDate
 import java.time.LocalTime
 
 class EntryCorrectionsTest : StringSpec({
@@ -69,6 +70,19 @@ class EntryCorrectionsTest : StringSpec({
         rename("민호").entry.nickname shouldBe "민호"
 
         fixture.reservations.first().player.nickname shouldBe "민호"
+    }
+
+    "스태프는 지난 영업일의 기록을 고칠 수 없고 점장은 할 수 있다" {
+        val fixture = ReservationFixture(businessDate = LocalDate.of(2026, 12, 29))
+        val entry = fixture.entryOperations
+            .addWalkIns(fixture.owner, "w", fixture.session.id, listOf("민수"), PaymentMethod.CASH, 50000).added.single()
+        val buyInId = entry.buyIns.single().id
+        val corrections = fixture.entryCorrections
+
+        codeOf { corrections.updateBuyIn(fixture.staff, buyInId, PaymentMethod.CARD, 1) } shouldBe TexholErrorCode.FORBIDDEN
+        codeOf { corrections.cancelEntry(fixture.staff, entry.id) } shouldBe TexholErrorCode.FORBIDDEN
+        codeOf { corrections.renameEntry(fixture.staff, entry.id, "x") } shouldBe TexholErrorCode.FORBIDDEN
+        corrections.updateBuyIn(fixture.owner, buyInId, PaymentMethod.CARD, 1).entry.buyIns.single().amount shouldBe 1
     }
 
     "종료한 게임은 재개한 뒤에 고친다" {
