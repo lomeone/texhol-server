@@ -1,6 +1,12 @@
 -- V2_03: 예약 접수 번호, 참가와 예약의 연결, 결제 금액, 손님을 매장별로, 닉네임 비교 규칙
 -- V2_02 다음에, 배포 전에 적용한다. 적용 중에는 서버를 내려 둔다. MySQL 8.0 이상이 필요하다.
 
+-- 적용 전에 DB를 백업한다. MySQL의 DDL은 중간에 실패해도 되돌릴 수 없고, 이 파일은 행을 지우고 도착 시간 원문을 덮어쓴다.
+-- 지워질 손님(어느 게임의 예약·참가 기록도 없는 행) 확인:
+--   SELECT p.player_id, p.nickname FROM players p
+--   WHERE NOT EXISTS (SELECT 1 FROM reservations r JOIN game_sessions s ON s.game_session_id = r.game_session_id WHERE r.player_id = p.player_id)
+--     AND NOT EXISTS (SELECT 1 FROM game_entries e JOIN game_sessions s ON s.game_session_id = e.game_session_id WHERE e.player_id = p.player_id);
+--
 -- [기존 데이터가 있으면 먼저 확인] 아래가 한 건이라도 나오면 마지막 유니크 키 추가가 실패하므로 먼저 정리한다.
 --   SELECT GROUP_CONCAT(player_id), COUNT(*) FROM players
 --   GROUP BY nickname COLLATE utf8mb4_0900_as_ci HAVING COUNT(*) > 1;

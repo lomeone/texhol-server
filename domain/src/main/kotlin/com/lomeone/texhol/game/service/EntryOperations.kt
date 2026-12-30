@@ -41,6 +41,7 @@ class EntryOperations(
     private val idempotency: Idempotency,
     private val sessionAccess: SessionAccess,
     private val gameViews: GameViews,
+    private val entryViews: EntryViews,
     private val clock: Clock
 ) {
     private val logger = KotlinLogging.logger {}
@@ -188,22 +189,12 @@ class EntryOperations(
         gameEntryRepository.findByIdOrNull(entryId) ?: throw TexholException(TexholErrorCode.NOT_FOUND)
 
     private fun result(session: GameSession, entryId: Long) =
-        EntryResult(find(entryId).toView(), gameViews.of(session))
+        EntryResult(entryViews.of(find(entryId)), gameViews.of(session))
 
     private fun entriesOf(session: GameSession): List<EntryView> =
-        gameEntryRepository.findByGameSession(session).map { it.toView() }
+        gameEntryRepository.findByGameSession(session).map { entryViews.of(it) }
 
     private fun now(): LocalDateTime = LocalDateTime.now(clock)
-
-    private fun GameEntry.toView() = EntryView(
-        id = id,
-        nickname = player.nickname,
-        status = status,
-        fromReservation = reservationId != null,
-        buyIns = buyIns.map { BuyInView(it.id, it.type, it.paymentMethod, it.amount, it.createdAt) },
-        rebuyCount = rebuyCount,
-        createdAt = createdAt
-    )
 }
 
 data class EntryView(

@@ -77,6 +77,17 @@ class Reservation(
         this.status = ReservationStatus.REGISTERED
     }
 
+    /** 참가를 취소하면 원래 번호와 도착 시간으로 대기에 돌아온다(AC-141). */
+    fun restore() {
+        check(status == ReservationStatus.REGISTERED) { "Only a registered reservation can be restored" }
+        this.status = ReservationStatus.WAITING
+    }
+
+    /** 참가자의 닉네임을 고치면 그 예약도 같은 손님으로 바꾼다. */
+    fun rename(player: Player) {
+        this.player = player
+    }
+
     /** 이미 취소한 예약은 그대로 둔다(재시도). 참가한 예약은 취소할 수 없다. */
     fun cancel() {
         if (status == ReservationStatus.CANCELLED) return

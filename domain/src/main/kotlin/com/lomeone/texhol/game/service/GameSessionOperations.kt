@@ -100,6 +100,15 @@ class GameSessionOperations(
         return BusinessDayView(today, gameViews.of(gameSessionRepository.findByStoreAndBusinessDate(store, today)))
     }
 
+    /** 영업일 현황(S-04). 지난 날짜는 점장만(AC-146). */
+    @TexholTransactional(readOnly = true)
+    fun businessDay(principal: Principal, date: LocalDate): BusinessDayView {
+        sessionAccess.checkDate(principal, date)
+        val store = storeRepository.findByIdOrNull(principal.storeId)
+            ?: throw TexholException(TexholErrorCode.NOT_FOUND)
+        return BusinessDayView(date, gameViews.of(gameSessionRepository.findByStoreAndBusinessDate(store, date)))
+    }
+
     @TexholTransactional(readOnly = true)
     fun get(principal: Principal, gameSessionId: Long): GameSessionView =
         gameViews.of(sessionAccess.check(principal, gameSessionRepository.findByIdOrNull(gameSessionId)))

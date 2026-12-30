@@ -9,7 +9,6 @@ import com.lomeone.generated.types.GameSessionPayload
 import com.lomeone.generated.types.OpenGameSessionInput
 import com.lomeone.generated.types.UpdateGameSessionStatusInput
 import com.lomeone.texhol.common.invalidInput
-import com.lomeone.texhol.game.service.BusinessDayView
 import com.lomeone.texhol.game.service.GameCommand
 import com.lomeone.texhol.game.service.GameSessionOperations
 import com.lomeone.texhol.game.service.GameSettings
@@ -97,10 +96,5 @@ class GameDataFetcher(
         minPlayers = minPlayers,
         description = description,
         active = active
-    )
-
-    private fun BusinessDayView.toGraphQL() = BusinessDay(
-        date = date.toString(),
-        gameSessions = gameSessions.map { it.toGraphQL() }
     )
 }

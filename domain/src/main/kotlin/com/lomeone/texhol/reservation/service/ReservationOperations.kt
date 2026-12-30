@@ -8,6 +8,8 @@ import com.lomeone.texhol.common.RejectedNickname
 import com.lomeone.texhol.common.TexholErrorCode
 import com.lomeone.texhol.common.TexholException
 import com.lomeone.texhol.common.TexholTransactional
+import com.lomeone.texhol.correction.CorrectionAction
+import com.lomeone.texhol.correction.CorrectionRecorder
 import com.lomeone.texhol.game.entity.GameSession
 import com.lomeone.texhol.game.repository.GameEntryRepository
 import com.lomeone.texhol.game.repository.GameSessionRepository
@@ -39,7 +41,8 @@ class ReservationOperations(
     private val playerDirectory: PlayerDirectory,
     private val idempotency: Idempotency,
     private val sessionAccess: SessionAccess,
-    private val gameViews: GameViews
+    private val gameViews: GameViews,
+    private val recorder: CorrectionRecorder
 ) {
     private val logger = KotlinLogging.logger {}
 
@@ -86,16 +89,26 @@ class ReservationOperations(
             throw TexholException(TexholErrorCode.DUPLICATE_NICKNAME)
         }
 
+        val before = reservation.describe()
         player.respell(typed)
         reservation.update(player, arrivalTime?.format(TIME))
+        val after = reservation.describe()
+        if (before != after) {
+            recorder.record(principal, session.id, CorrectionAction.UPDATE_RESERVATION, reservationId, before, after)
+        }
         return gameViews.of(session)
     }
 
     @TexholTransactional(isolation = Isolation.READ_COMMITTED)
     fun cancel(principal: Principal, reservationId: Long): GameSessionView {
         val (session, reservation) = lockByReservation(principal, reservationId)
+        val waiting = reservation.status == ReservationStatus.WAITING
         reservation.cancel()
-        logger.info { "Reservation cancelled: reservationId=$reservationId, accountId=${principal.accountId}" }
+        if (waiting) {
+            recorder.record(
+                principal, session.id, CorrectionAction.CANCEL_RESERVATION, reservationId, reservation.describe(), null
+            )
+        }
         return gameViews.of(session)
     }
 
@@ -155,6 +168,8 @@ class ReservationOperations(
             ?: throw TexholException(TexholErrorCode.NOT_FOUND)
         return session to reservation
     }
+
+    private fun Reservation.describe() = "nickname=${player.nickname}, arrivalTime=$arrivalTime, number=$number"
 
     private fun Reservation.toView() = ReservationView(id, number, player.nickname, arrivalTime)
 
