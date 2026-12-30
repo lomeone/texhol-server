@@ -3,6 +3,7 @@ package com.lomeone.texhol.game.entity
 import com.lomeone.common.entity.AuditEntity
 import com.lomeone.texhol.common.TexholErrorCode
 import com.lomeone.texhol.common.TexholException
+import com.lomeone.texhol.common.invalidInput
 import com.lomeone.texhol.player.entity.Player
 import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
@@ -92,6 +93,17 @@ class GameEntry protected constructor(
             throw TexholException(TexholErrorCode.REBUY_LIMIT_EXCEEDED)
         }
         _buyIns.add(BuyIn(this, BuyInType.RE_BUY, paymentMethod, amount, now))
+    }
+
+    /** 리바이만 지울 수 있다. 바인을 없애려면 참가를 취소한다(AC-140, AC-141). */
+    fun deleteRebuy(buyInId: Long) {
+        val buyIn = _buyIns.find { it.id == buyInId } ?: throw TexholException(TexholErrorCode.NOT_FOUND)
+        if (buyIn.type != BuyInType.RE_BUY) throw invalidInput("buyInId")
+        _buyIns.remove(buyIn)
+    }
+
+    fun rename(player: Player) {
+        this.player = player
     }
 
     fun changeOut(out: Boolean) {

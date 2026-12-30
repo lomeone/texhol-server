@@ -121,6 +121,7 @@ stateDiagram-v2
         [*] --> WAITING
         WAITING    --> REGISTERED : register()
         WAITING    --> CANCELLED  : cancel()
+        REGISTERED --> WAITING    : restore() 참가 취소
     }
 ```
 

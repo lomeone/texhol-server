@@ -2,6 +2,12 @@ package com.lomeone.texhol.reservation.service
 
 import com.lomeone.texhol.account.entity.AccountRole
 import com.lomeone.texhol.account.service.Principal
+import com.lomeone.texhol.correction.CorrectionLog
+import com.lomeone.texhol.correction.CorrectionLogRepository
+import com.lomeone.texhol.correction.CorrectionRecorder
+import com.lomeone.texhol.game.repository.BuyInRepository
+import com.lomeone.texhol.game.service.EntryCorrections
+import com.lomeone.texhol.game.service.EntryViews
 import com.lomeone.texhol.game.entity.Game
 import com.lomeone.texhol.game.entity.GameEntry
 import com.lomeone.texhol.game.entity.GameSession
@@ -35,22 +41,39 @@ class ReservationFixture {
     val staff = Principal(1, store.id, AccountRole.STAFF)
     val otherStore = Principal(2, store.id + 1, AccountRole.OWNER)
 
+    private var lastEntryId = 0L
+    private var lastBuyInId = 0L
     val reservations = mutableListOf<Reservation>()
     val entries = mutableListOf<GameEntry>()
     private val players = mutableMapOf<String, Player>()
 
     private val reservationRepository = mockk<ReservationRepository>()
-    private val entryRepository = mockk<GameEntryRepository>(relaxUnitFun = true)
+    private val entryRepository = mockk<GameEntryRepository>()
     private val sessionRepository = mockk<GameSessionRepository>()
     private val directory = mockk<PlayerDirectory>()
     private val idempotency = mockk<Idempotency>()
     private val views = mockk<GameViews>(relaxed = true)
 
+    val corrections = mutableListOf<CorrectionLog>()
+    private val buyInRepository = mockk<BuyInRepository>()
+    private val recorder = CorrectionRecorder(
+        mockk<CorrectionLogRepository> {
+            every { save(any()) } answers { firstArg<CorrectionLog>().also(corrections::add) }
+        },
+        clock
+    )
+
     val reservationOperations = ReservationOperations(
-        reservationRepository, entryRepository, sessionRepository, directory, idempotency, SessionAccess(clock), views
+        reservationRepository, entryRepository, sessionRepository, directory, idempotency, SessionAccess(clock), views,
+        recorder
     )
     val entryOperations = EntryOperations(
-        entryRepository, reservationRepository, sessionRepository, directory, idempotency, SessionAccess(clock), views, clock
+        entryRepository, reservationRepository, sessionRepository, directory, idempotency, SessionAccess(clock), views,
+        EntryViews(), clock
+    )
+    val entryCorrections = EntryCorrections(
+        buyInRepository, entryRepository, reservationRepository, sessionRepository, directory, SessionAccess(clock),
+        EntryViews(), views, recorder
     )
 
     private fun player(nickname: String) =
@@ -85,8 +108,22 @@ class ReservationFixture {
         every { entryRepository.existsByGameSessionAndPlayer_Id(session, any()) } answers {
             entries.any { it.player.id == secondArg<Long>() }
         }
+        // DB가 저장할 때 주는 결제 기록 ID를 흉내 낸다.
+        fun assignBuyInIds() = entries.flatMap { it.buyIns }.filter { it.id == 0L }
+            .forEach { it.withId(++lastBuyInId) }
         every { entryRepository.save(any()) } answers {
-            firstArg<GameEntry>().withId(entries.size + 1L).also(entries::add)
+            firstArg<GameEntry>().withId(++lastEntryId).also(entries::add).also { assignBuyInIds() }
+        }
+        every { entryRepository.flush() } answers { assignBuyInIds() }
+        every { entryRepository.delete(any()) } answers { entries.remove(firstArg<GameEntry>()); Unit }
+        every { buyInRepository.findGameSessionId(any()) } answers {
+            session.id.takeIf { entries.any { e -> e.buyIns.any { it.id == firstArg<Long>() } } }
+        }
+        every { buyInRepository.findEntryId(any()) } answers {
+            entries.find { e -> e.buyIns.any { it.id == firstArg<Long>() } }?.id
+        }
+        every { buyInRepository.findById(any()) } answers {
+            Optional.ofNullable(entries.flatMap { it.buyIns }.find { it.id == firstArg<Long>() })
         }
         every { entryRepository.findGameSessionId(any()) } returns session.id
         every { entryRepository.findById(any()) } answers {

@@ -1,0 +1,31 @@
+# 정정은 종료한 게임에서 GAME_SESSION_CLOSED다. 점장이 게임을 재개한 뒤에 고친다.
+# 이미 지운 결제 기록·참가를 다시 지우면 NOT_FOUND다.
+
+extend type Mutation {
+    updateBuyIn(input: UpdateBuyInInput!): EntryPayload!
+    "리바이만. 바인의 ID를 보내면 INVALID_INPUT(buyInId)."
+    deleteRebuy(input: DeleteRebuyInput!): EntryPayload!
+    "참가와 결제 기록이 지워진다. 예약에서 온 참가면 예약이 원래 번호로 대기에 돌아온다."
+    cancelEntry(input: CancelEntryInput!): GameSessionPayload!
+    "그 게임의 다른 참가자·대기 예약과 겹치면 DUPLICATE_NICKNAME."
+    renameEntry(input: RenameEntryInput!): EntryPayload!
+}
+
+input UpdateBuyInInput {
+    buyInId: ID!
+    paymentMethod: PaymentMethod!
+    amount: Int!
+}
+
+input DeleteRebuyInput {
+    buyInId: ID!
+}
+
+input CancelEntryInput {
+    entryId: ID!
+}
+
+input RenameEntryInput {
+    entryId: ID!
+    nickname: String!
+}

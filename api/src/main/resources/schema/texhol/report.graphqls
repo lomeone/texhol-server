@@ -1,0 +1,33 @@
+"건수와 금액(원)."
+type Tally {
+    count: Int!
+    amount: Int!
+}
+
+type MethodSummary {
+    buyIn: Tally!
+    rebuy: Tally!
+    total: Tally!
+}
+
+type PaymentSummary {
+    cash: MethodSummary!
+    card: MethodSummary!
+    points: MethodSummary!
+    total: MethodSummary!
+}
+
+extend type GameSession {
+    "볼 수 없는 영업일이면 모두 0이다."
+    payments: PaymentSummary!
+}
+
+extend type BusinessDay {
+    "그 날 전체 합계. 볼 수 없는 영업일이면 모두 0이다."
+    payments: PaymentSummary!
+}
+
+extend type Query {
+    "영업일 현황. 스태프는 현재 영업일만(FORBIDDEN)."
+    businessReport(date: String!): BusinessDay!
+}

@@ -29,10 +29,9 @@ class BuyIn(
     @Enumerated(EnumType.STRING)
     val type: BuyInType,
 
-    @Enumerated(EnumType.STRING)
-    val paymentMethod: PaymentMethod,
+    paymentMethod: PaymentMethod,
 
-    val amount: Int,
+    amount: Int,
 
     val createdAt: LocalDateTime
 ) {
@@ -41,8 +40,22 @@ class BuyIn(
     @Column(name = "buy_in_id")
     val id: Long = 0L
 
+    @Enumerated(EnumType.STRING)
+    var paymentMethod: PaymentMethod = paymentMethod
+        protected set
+
+    var amount: Int = amount
+        protected set
+
     init {
         checkAmount(amount)
+    }
+
+    /** 잘못 누른 결제를 고친다. 구분과 시각은 그대로다. */
+    fun correct(paymentMethod: PaymentMethod, amount: Int) {
+        checkAmount(amount)
+        this.paymentMethod = paymentMethod
+        this.amount = amount
     }
 
     companion object {

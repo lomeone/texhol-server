@@ -51,7 +51,8 @@ type Mutation {
     addRebuy(input: AddRebuyInput!): EntryPayload!
     setEntryOut(input: SetEntryOutInput!): EntryPayload!
 
-    # 정정
+    # 정정. 종료한 게임은 GAME_SESSION_CLOSED(점장이 재개한 뒤). 이미 지운 것을 다시 지우면 NOT_FOUND.
+    # deleteRebuy에 바인 ID를 보내면 INVALID_INPUT(buyInId).
     updateBuyIn(input: UpdateBuyInInput!): EntryPayload!
     deleteRebuy(input: DeleteRebuyInput!): EntryPayload!
     cancelEntry(input: CancelEntryInput!): GameSessionPayload!
@@ -134,7 +135,7 @@ enum ScheduleType { DAILY WEEKLY MONTHLY CUSTOM }
 type BusinessDay {
     date: String!
     gameSessions: [GameSession!]!  # todayGames와 같은 정렬(06:00 기준 시간순, 종료는 뒤)
-    payments: PaymentSummary!    # 그 날 전체 합계
+    payments: PaymentSummary!    # 그 날 전체 합계. 볼 수 없는 영업일(closeBusinessDay 응답의 직전 영업일)이면 모두 0
 }
 
 type GameSession {                 # 게임 한 회차
