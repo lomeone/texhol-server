@@ -1,5 +1,7 @@
 package com.lomeone.texhol.security
 
+import com.lomeone.texhol.common.TexholErrorCode
+import graphql.language.EnumTypeDefinition
 import graphql.language.FieldDefinition
 import graphql.language.ObjectTypeDefinition
 import graphql.schema.idl.SchemaParser
@@ -25,8 +27,16 @@ class SchemaAccessTest : StringSpec({
         fieldsWith(AuthInstrumentation.PUBLIC) shouldContainExactlyInAnyOrder listOf("login", "logout")
     }
 
+    "스키마의 ErrorCode는 서버가 내는 코드와 같다" {
+        val codes = documents.flatMap { registry ->
+            registry.types().values.filterIsInstance<EnumTypeDefinition>().filter { it.name == "ErrorCode" }
+        }.single().enumValueDefinitions.map { it.name }
+
+        codes shouldContainExactlyInAnyOrder TexholErrorCode.entries.map { it.name }
+    }
+
     "점장 전용 연산" {
         fieldsWith(AuthInstrumentation.OWNER_ONLY) shouldContainExactlyInAnyOrder
-            listOf("accounts", "createStaffAccount", "setAccountActive")
+            listOf("accounts", "createStaffAccount", "setAccountActive", "createGame", "updateGame")
     }
 })

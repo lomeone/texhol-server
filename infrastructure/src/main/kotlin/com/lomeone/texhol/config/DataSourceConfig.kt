@@ -33,7 +33,7 @@ enum class DataSourceType {
 
 @Configuration("texholDataSourceConfig")
 @ConfigurationProperties(prefix = "texhol.database.datasource")
-@EnableJpaAuditing
+@EnableJpaAuditing(dateTimeProviderRef = "auditDateTimeProvider")
 @EnableJpaRepositories(
     basePackages = ["com.lomeone.texhol"],
     entityManagerFactoryRef = "texholEntityManagerFactory",

@@ -13,7 +13,11 @@ enum class TexholErrorCode(val category: ExceptionCategory) {
     INVALID_INPUT(ExceptionCategory.BAD_REQUEST),
     LOGIN_FAILED(ExceptionCategory.UNAUTHORIZED),
     LOGIN_LOCKED(ExceptionCategory.UNAUTHORIZED),
-    DUPLICATE_LOGIN_ID(ExceptionCategory.BAD_REQUEST)
+    DUPLICATE_LOGIN_ID(ExceptionCategory.BAD_REQUEST),
+    DUPLICATE_GAME_NAME(ExceptionCategory.BAD_REQUEST),
+    INACTIVE_GAME(ExceptionCategory.BAD_REQUEST),
+    INVALID_STATUS_CHANGE(ExceptionCategory.BAD_REQUEST),
+    REQUEST_ID_CONFLICT(ExceptionCategory.BAD_REQUEST)
 }
 
 class TexholException(
@@ -24,3 +28,7 @@ class TexholException(
     errorCode = ErrorCode(code = code.name, exceptionCategory = code.category),
     detail = ExceptionDetail(detail)
 )
+
+/** 입력 하나가 잘못됐다. [field]는 GraphQL 입력 이름이고 응답의 `extensions.field`로 나간다. */
+fun invalidInput(field: String): TexholException =
+    TexholException(TexholErrorCode.INVALID_INPUT, mapOf("field" to field))

@@ -1,7 +1,6 @@
 package com.lomeone.texhol.account.service
 
-import com.lomeone.texhol.common.TexholErrorCode
-import com.lomeone.texhol.common.TexholException
+import com.lomeone.texhol.common.invalidInput
 
 object Credentials {
     const val MIN_PASSWORD_LENGTH = 8
@@ -19,10 +18,10 @@ object Credentials {
 
     fun requireValid(loginId: String, password: String) {
         if (!isLoginIdFormat(loginId)) {
-            throw TexholException(TexholErrorCode.INVALID_INPUT, mapOf("field" to "loginId"))
+            throw invalidInput("loginId")
         }
         if (password.length < MIN_PASSWORD_LENGTH || isTooLong(password)) {
-            throw TexholException(TexholErrorCode.INVALID_INPUT, mapOf("field" to "password"))
+            throw invalidInput("password")
         }
     }
 }

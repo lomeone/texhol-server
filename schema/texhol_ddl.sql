@@ -18,6 +18,7 @@
 DROP TABLE IF EXISTS account_sessions;
 DROP TABLE IF EXISTS accounts;
 DROP TABLE IF EXISTS login_attempts;
+DROP TABLE IF EXISTS idempotency_keys;
 DROP TABLE IF EXISTS buy_in_records;
 DROP TABLE IF EXISTS game_entries;
 DROP TABLE IF EXISTS reservations;
@@ -67,7 +68,13 @@ CREATE TABLE games (
     name VARCHAR(100) NOT NULL COMMENT '게임명 (예: 데일리, 몬스터, 메인)',
     schedule_type VARCHAR(20) NOT NULL COMMENT '스케줄 타입 (DAILY, WEEKLY, MONTHLY, CUSTOM)',
     day_of_week INT NULL COMMENT '요일 (0-6, Sunday-Saturday), WEEKLY일 때만 사용',
-    description VARCHAR(500) NULL COMMENT '설명',
+    start_time TIME NOT NULL DEFAULT '19:00:00' COMMENT '기본 시작 시간',
+    buy_in_amount INT NOT NULL DEFAULT 0 COMMENT '바인 기본 금액(원)',
+    rebuy_amount INT NOT NULL DEFAULT 0 COMMENT '리바이 기본 금액(원)',
+    rebuy_limit INT NULL COMMENT '리바이 한도(NULL 무제한)',
+    min_players INT NULL COMMENT '최소 인원',
+    active BOOLEAN NOT NULL DEFAULT TRUE COMMENT '사용 여부',
+    description VARCHAR(1000) NULL COMMENT '봇 안내문',
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '생성일시',
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '수정일시',
 
@@ -83,15 +90,16 @@ CREATE TABLE game_sessions (
     game_session_id BIGINT NOT NULL AUTO_INCREMENT COMMENT '게임 세션 ID (PK)',
     store_id BIGINT NOT NULL COMMENT '매장 ID (FK)',
     game_id BIGINT NOT NULL COMMENT '게임 ID (FK)',
-    session INT NOT NULL COMMENT '세션 번호 (1차, 2차 등)',
+    session INT NOT NULL COMMENT '부 (같은 영업일·게임 종류 안의 순번)',
+    business_date DATE NOT NULL COMMENT '영업일',
+    start_time TIME NOT NULL COMMENT '이 게임의 시작 시간',
     status VARCHAR(20) NOT NULL DEFAULT 'RECRUITING' COMMENT '상태 (RECRUITING, EARLY_CLOSE, CLOSED)',
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '생성일시',
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '수정일시',
 
     PRIMARY KEY (game_session_id),
-    UNIQUE KEY idx_game_sessions_store_id_game_id_session_u1 (store_id, game_id, session),
-    KEY idx_game_sessions_store_id_status (store_id, status),
-    KEY idx_game_sessions_game_id (game_id)
+    UNIQUE KEY idx_game_sessions_game_id_business_date_session_u1 (game_id, business_date, session),
+    KEY idx_game_sessions_store_id_business_date (store_id, business_date)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='게임 세션';
 
 -- ============================================================================
@@ -186,6 +194,23 @@ CREATE TABLE login_attempts (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='로그인 실패 기록';
 
 -- ============================================================================
+-- Idempotency keys (V2_02)
+-- ============================================================================
+CREATE TABLE idempotency_keys (
+    idempotency_key_id BIGINT NOT NULL AUTO_INCREMENT COMMENT 'ID (PK)',
+    store_id BIGINT NOT NULL COMMENT '매장 ID',
+    request_key VARCHAR(64) NOT NULL COMMENT 'clientRequestId',
+    operation VARCHAR(50) NOT NULL COMMENT '연산 이름',
+    request_hash VARCHAR(64) NOT NULL COMMENT '입력 SHA-256',
+    result TEXT NOT NULL COMMENT '처리 결과',
+    created_at DATETIME(6) NOT NULL COMMENT '처리일시',
+
+    PRIMARY KEY (idempotency_key_id),
+    UNIQUE KEY idx_idempotency_keys_store_id_request_key_u1 (store_id, request_key),
+    KEY idx_idempotency_keys_created_at (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='중복 요청 방지';
+
+-- ============================================================================
 -- Sample Data (Optional)
 -- ============================================================================
 
@@ -207,9 +232,9 @@ INSERT INTO games (store_id, name, schedule_type, day_of_week, description, crea
 (1, '메인', 'WEEKLY', 6, '매주 토요일', NOW(), NOW());
 
 -- Insert sample game sessions
-INSERT INTO game_sessions (store_id, game_id, session, status, created_at, updated_at) VALUES
-(1, 1, 1, 'RECRUITING', NOW(), NOW()),
-(1, 2, 1, 'RECRUITING', NOW(), NOW());
+INSERT INTO game_sessions (store_id, game_id, session, business_date, start_time, status, created_at, updated_at) VALUES
+(1, 1, 1, CURDATE(), '19:00:00', 'RECRUITING', NOW(), NOW()),
+(1, 2, 1, CURDATE(), '21:00:00', 'RECRUITING', NOW(), NOW());
 
 -- ============================================================================
 -- Verification Queries

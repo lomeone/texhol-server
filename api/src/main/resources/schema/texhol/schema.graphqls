@@ -1,6 +1,6 @@
 # 인증: login이 HttpOnly 세션 쿠키(texhol_session)를 심는다. @public 표시가 없는 연산은 로그인이 필요하다.
 # 매장은 로그인 계정에서 정한다. 다른 매장의 ID는 NOT_FOUND.
-# 오류: errors[].extensions.code (ErrorCode).
+# 오류: errors[].extensions.code (ErrorCode). INVALID_INPUT은 extensions.field에 틀린 입력 이름이 온다.
 
 "로그인 없이 호출할 수 있다."
 directive @public on FIELD_DEFINITION
@@ -26,4 +26,9 @@ enum ErrorCode {
     LOGIN_FAILED
     LOGIN_LOCKED
     DUPLICATE_LOGIN_ID
+    DUPLICATE_GAME_NAME
+    INACTIVE_GAME
+    INVALID_STATUS_CHANGE
+    "같은 clientRequestId로 다른 입력이 왔다. 앞 요청은 이미 저장됐다."
+    REQUEST_ID_CONFLICT
 }

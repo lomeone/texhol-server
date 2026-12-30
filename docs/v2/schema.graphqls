@@ -37,7 +37,7 @@ type Mutation {
     # 같은 상태를 다시 보내면 성공. CLOSED→EARLY_CLOSE는 점장만(FORBIDDEN),
     # CLOSED→RECRUITING은 INVALID_STATUS_CHANGE.
     updateGameSessionStatus(input: UpdateGameSessionStatusInput!): GameSessionPayload!
-    closeBusinessDay(input: CloseBusinessDayInput!): BusinessDay!
+    closeBusinessDay(input: CloseBusinessDayInput!): BusinessDay!   # 스태프는 직전 영업일까지
 
     # 예약
     addReservations(input: AddReservationsInput!): AddReservationsPayload!
