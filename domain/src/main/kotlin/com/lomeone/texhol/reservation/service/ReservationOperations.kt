@@ -75,7 +75,10 @@ class ReservationOperations(
     @TexholTransactional(isolation = Isolation.READ_COMMITTED)
     fun update(principal: Principal, reservationId: Long, nickname: String, arrivalTime: LocalTime?): GameSessionView {
         val (session, reservation) = lockByReservation(principal, reservationId)
-        val player = playerDirectory.findOrCreate(Nickname.require(nickname))
+        // 참가했거나 취소한 예약은 중복 검사 전에 거른다. 자기 참가 기록에 걸려 다른 오류가 나지 않게 한다.
+        reservation.ensureWaiting()
+        val typed = Nickname.require(nickname)
+        val player = playerDirectory.findOrCreate(principal.storeId, typed)
 
         val takenByReservation = reservationRepository.findByGameSession(session)
             .any { it.id != reservation.id && it.status == ReservationStatus.WAITING && it.player.id == player.id }
@@ -83,6 +86,7 @@ class ReservationOperations(
             throw TexholException(TexholErrorCode.DUPLICATE_NICKNAME)
         }
 
+        player.respell(typed)
         reservation.update(player, arrivalTime?.format(TIME))
         return gameViews.of(session)
     }
@@ -110,7 +114,7 @@ class ReservationOperations(
 
     private fun addAll(session: GameSession, raws: List<String>, time: String?): BatchOutcome {
         val nicknames = raws.map(Nickname::normalize)
-        val players = playerDirectory.findOrCreate(nicknames.filter { Nickname.rejectionOf(it) == null })
+        val players = playerDirectory.findOrCreate(session.store.id, nicknames.filter { Nickname.rejectionOf(it) == null })
         val waiting = reservationRepository.findByGameSession(session)
             .filter { it.status == ReservationStatus.WAITING }
             .mapTo(mutableSetOf()) { it.player.id }
@@ -131,7 +135,8 @@ class ReservationOperations(
                 rejected += RejectedNickname(nickname, reason)
                 continue
             }
-            val reservation = Reservation(session, players.getValue(nickname), ++number, time)
+            val player = players.getValue(nickname).apply { respell(nickname) }
+            val reservation = Reservation(session, player, ++number, time)
             added += reservationRepository.save(reservation).id
         }
         logger.info { "Reservations added: gameSessionId=${session.id}, added=${added.size}, rejected=${rejected.size}" }

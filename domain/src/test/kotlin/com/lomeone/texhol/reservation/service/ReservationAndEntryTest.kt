@@ -68,6 +68,28 @@ class ReservationAndEntryTest : StringSpec({
         fixture.reservations.first().arrivalTime shouldBe "22:00"
     }
 
+    "참가했거나 취소한 예약은 수정할 수 없다" {
+        val fixture = ReservationFixture()
+        fixture.add("민수", "지영")
+        fixture.checkIn(1)
+        fixture.reservationOperations.cancel(fixture.staff, 2)
+        fun update(id: Long, name: String) =
+            fixture.reservationOperations.update(fixture.staff, id, name, LocalTime.of(22, 0))
+
+        codeOf { update(1, "민수") } shouldBe TexholErrorCode.RESERVATION_NOT_WAITING
+        codeOf { update(2, "지영") } shouldBe TexholErrorCode.RESERVATION_NOT_WAITING
+    }
+
+    "표기만 고친 닉네임은 반영하고 거부한 입력은 표기를 바꾸지 않는다" {
+        val fixture = ReservationFixture()
+        fixture.add("robin")
+
+        fixture.reservationOperations.update(fixture.staff, 1, "Robin", null)
+        fixture.add("ROBIN").rejected.single().reason shouldBe NicknameRejection.ALREADY_WAITING
+
+        fixture.reservations.single().player.nickname shouldBe "Robin"
+    }
+
     "참가 등록하면 대기에서 빠지고 바인이 하나 생긴다" {
         val fixture = ReservationFixture()
         fixture.add("민수")

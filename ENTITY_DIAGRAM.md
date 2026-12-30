@@ -1,6 +1,6 @@
 # Entity Diagram
 
-> `GameSession`·`Reservation`·`BuyInRecord`의 필드·제약·상태 전이는 v2 기준이다. 그 밖에 코드와 다른 부분이 있으면 `docs/v2/`와 `schema/texhol_ddl.sql`이 우선한다.
+> `Player`·`GameSession`·`Reservation`·`BuyInRecord`의 필드·제약·상태 전이는 v2 기준이다. 그 밖에 코드와 다른 부분이 있으면 `docs/v2/`와 `schema/texhol_ddl.sql`이 우선한다.
 
 ## Texhol — 홀덤 매장 운영
 
@@ -18,7 +18,8 @@ erDiagram
 
     Player {
         Long    player_id   PK
-        String  nickname    "UK NOT NULL"
+        Long    store_id    FK
+        String  nickname    "NOT NULL"
         LocalDateTime createdAt
         LocalDateTime updatedAt
     }
@@ -120,7 +121,6 @@ stateDiagram-v2
         [*] --> WAITING
         WAITING    --> REGISTERED : register()
         WAITING    --> CANCELLED  : cancel()
-        REGISTERED --> CANCELLED  : cancel()
     }
 ```
 
@@ -176,7 +176,7 @@ graph TD
 | 테이블 | 유니크 키 | 설명 |
 |---|---|---|
 | `stores` | `name` | 매장명 중복 불가 |
-| `players` | `nickname` | 닉네임 중복 불가 |
+| `players` | `(store_id, nickname)` | 매장 안에서 닉네임 중복 불가 |
 | `games` | `(store_id, game_type, session)` | 매장·유형·회차 조합 |
 | `game_types` | `(store_id, name)` | 매장 내 게임 유형명 |
 | `game_sessions` | `(game_id, business_date, session)` | 영업일·게임 종류 안의 부 |

@@ -50,12 +50,13 @@ CREATE TABLE stores (
 -- ============================================================================
 CREATE TABLE players (
     player_id BIGINT NOT NULL AUTO_INCREMENT COMMENT '플레이어 ID (PK)',
-    nickname VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '닉네임',
+    store_id BIGINT NOT NULL COMMENT '매장 ID',
+    nickname VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci NOT NULL COMMENT '닉네임',
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '생성일시',
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '수정일시',
 
     PRIMARY KEY (player_id),
-    UNIQUE KEY idx_players_nickname_u1 (nickname)
+    UNIQUE KEY idx_players_store_id_nickname_u1 (store_id, nickname)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='플레이어';
 
 -- ============================================================================
@@ -142,7 +143,7 @@ CREATE TABLE game_entries (
 -- ============================================================================
 -- Table: buy_in_records
 -- Description: 바이인 기록 (초기 바이인 + 리바이)
--- Note: ElementCollection으로 game_entries에 종속
+-- Note: game_entries에 종속. 리바이 삭제와 참가 취소 때 지운다
 -- ============================================================================
 CREATE TABLE buy_in_records (
     buy_in_id BIGINT NOT NULL AUTO_INCREMENT COMMENT 'ID (PK)',
@@ -225,10 +226,10 @@ INSERT INTO stores (name, location, address, image_url, created_at, updated_at) 
 ('KMGM 이태원', '서울시 용산구', '서울시 용산구 이태원로 456', 'https://picsum.photos/seed/kmgm-1/600/400', NOW(), NOW());
 
 -- Insert sample players
-INSERT INTO players (nickname, created_at, updated_at) VALUES
-('김철수', NOW(), NOW()),
-('이영희', NOW(), NOW()),
-('박지민', NOW(), NOW());
+INSERT INTO players (store_id, nickname, created_at, updated_at) VALUES
+(1, '김철수', NOW(), NOW()),
+(1, '이영희', NOW(), NOW()),
+(1, '박지민', NOW(), NOW());
 
 -- Insert sample games
 INSERT INTO games (store_id, name, schedule_type, day_of_week, description, created_at, updated_at) VALUES

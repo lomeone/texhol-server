@@ -1,4 +1,6 @@
-# 닉네임 입력: 앞뒤 공백을 지우고 20자까지. 대소문자는 구분하지 않는다.
+# 닉네임 입력: 앞뒤 공백을 지우고 20자까지. 손님은 매장별이다.
+# 대소문자, 전각/반각, 히라가나/가타카나는 구분하지 않는다. 악센트와 이모지는 구분한다.
+# 같은 손님을 다른 표기로 받아들이면 마지막 표기를 보인다(그 매장의 지난 기록 포함).
 # 여러 명 입력은 1~50명. 200자를 넘는 값이 섞이면 요청 전체가 INVALID_INPUT(nicknames)이다.
 
 type Reservation {
@@ -30,7 +32,7 @@ extend type GameSession {
 extend type Mutation {
     "접수 중인 게임에만(GAME_NOT_RECRUITING). 되는 닉네임은 추가하고 안 되는 닉네임은 rejected로 돌려준다."
     addReservations(input: AddReservationsInput!): AddReservationsPayload!
-    "대기 중인 예약만(RESERVATION_NOT_WAITING). 다른 대기 예약·참가자와 겹치면 DUPLICATE_NICKNAME."
+    "대기 중인 예약만(RESERVATION_NOT_WAITING). 다른 대기 예약·참가자와 겹치면 DUPLICATE_NICKNAME. 두 값을 통째로 바꾼다(arrivalTime을 빼면 현장)."
     updateReservation(input: UpdateReservationInput!): GameSessionPayload!
     "이미 취소한 예약이면 그대로 성공한다."
     cancelReservation(input: CancelReservationInput!): GameSessionPayload!

@@ -151,7 +151,7 @@ class EntryOperations(
 
     private fun enterAll(session: GameSession, raws: List<String>, method: PaymentMethod, amount: Int): BatchOutcome {
         val nicknames = raws.map(Nickname::normalize)
-        val players = playerDirectory.findOrCreate(nicknames.filter { Nickname.rejectionOf(it) == null })
+        val players = playerDirectory.findOrCreate(session.store.id, nicknames.filter { Nickname.rejectionOf(it) == null })
         val waiting = reservationRepository.findByGameSession(session)
             .filter { it.status == ReservationStatus.WAITING }
             .associateBy { it.player.id }
@@ -170,6 +170,7 @@ class EntryOperations(
                 rejected += RejectedNickname(nickname, NicknameRejection.ALREADY_ENTERED)
                 continue
             }
+            player.respell(nickname)
             val reservation = waiting[player.id]?.apply { register() }
             val entry = GameEntry.create(session, player, reservation?.id, method, amount, now())
             added += gameEntryRepository.save(entry).id

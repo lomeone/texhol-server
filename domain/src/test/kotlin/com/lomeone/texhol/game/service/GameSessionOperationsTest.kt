@@ -108,8 +108,8 @@ class GameSessionOperationsTest : StringSpec({
 
     "영업 마감은 남은 게임을 종료하고 대기 예약만 취소한다" {
         val session = GameSession.create(store, game, 1, today)
-        val waiting = Reservation(session, Player(nickname = "대기"), 1, null)
-        val registered = Reservation(session, Player(nickname = "참가"), 2, null).apply { register() }
+        val waiting = Reservation(session, Player(store.id, "대기"), 1, null)
+        val registered = Reservation(session, Player(store.id, "참가"), 2, null).apply { register() }
         every { sessionRepository.findForUpdateByDate(store.id, today) } returns listOf(session)
         every { reservationRepository.findByGameSession(session) } returns listOf(waiting, registered)
 

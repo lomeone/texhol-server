@@ -84,7 +84,7 @@ class Reservation(
         this.status = ReservationStatus.CANCELLED
     }
 
-    private fun ensureWaiting() {
+    fun ensureWaiting() {
         if (status != ReservationStatus.WAITING) throw TexholException(TexholErrorCode.RESERVATION_NOT_WAITING)
     }
 }

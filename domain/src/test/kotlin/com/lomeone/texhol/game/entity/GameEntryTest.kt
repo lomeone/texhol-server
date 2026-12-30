@@ -16,7 +16,7 @@ class GameEntryTest : StringSpec({
     val now = LocalDateTime.of(2026, 12, 30, 20, 0)
 
     fun entry(amount: Int = 50000) =
-        GameEntry.create(session, Player(1, "민수"), null, PaymentMethod.CASH, amount, now)
+        GameEntry.create(session, Player(store.id, "민수", id = 1), null, PaymentMethod.CASH, amount, now)
 
     fun GameEntry.rebuy(limit: Int?, allow: Boolean = false) =
         addRebuy(PaymentMethod.CARD, 30000, limit, allow, now)

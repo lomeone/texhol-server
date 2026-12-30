@@ -8,14 +8,19 @@ import org.springframework.data.repository.query.Param
 import java.time.LocalDateTime
 
 interface PlayerRepository : JpaRepository<Player, Long> {
-    fun findByNickname(nickname: String): Player?
+    fun findByStoreIdAndNickname(storeId: Long, nickname: String): Player?
 
     /** 다른 게임의 요청이 같은 닉네임을 먼저 만들었어도 실패하지 않는다. */
     @Modifying
     @Query(
-        value = "insert into players (nickname, created_at, updated_at) values (:nickname, :now, :now) " +
+        value = "insert into players (store_id, nickname, created_at, updated_at) " +
+            "values (:storeId, :nickname, :now, :now) " +
             "on duplicate key update player_id = player_id",
         nativeQuery = true
     )
-    fun insertIfAbsent(@Param("nickname") nickname: String, @Param("now") now: LocalDateTime)
+    fun insertIfAbsent(
+        @Param("storeId") storeId: Long,
+        @Param("nickname") nickname: String,
+        @Param("now") now: LocalDateTime
+    )
 }

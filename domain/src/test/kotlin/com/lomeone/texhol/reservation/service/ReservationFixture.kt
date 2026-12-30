@@ -54,7 +54,7 @@ class ReservationFixture {
     )
 
     private fun player(nickname: String) =
-        players.getOrPut(nickname.lowercase()) { Player(players.size + 1L, nickname) }
+        players.getOrPut(nickname.lowercase()) { Player(store.id, nickname, id = players.size + 1L) }
 
     /** ID는 DB가 정하는 값이라 저장할 때 리플렉션으로 채운다. */
     private fun <T : Any> T.withId(id: Long): T = also {
@@ -64,9 +64,9 @@ class ReservationFixture {
     init {
         every { sessionRepository.findForUpdate(any()) } returns session
         every { idempotency.once(any<IdempotentRequest>(), any(), any()) } answers { thirdArg<() -> String>().invoke() }
-        every { directory.findOrCreate(any<String>()) } answers { player(firstArg()) }
-        every { directory.findOrCreate(any<Collection<String>>()) } answers {
-            firstArg<Collection<String>>().associateWith { player(it) }
+        every { directory.findOrCreate(store.id, any<String>()) } answers { player(secondArg()) }
+        every { directory.findOrCreate(store.id, any<Collection<String>>()) } answers {
+            secondArg<Collection<String>>().associateWith { player(it) }
         }
         every { reservationRepository.findByGameSession(session) } answers { reservations.toList() }
         every { reservationRepository.lastNumber(session) } answers { reservations.maxOfOrNull { it.number } ?: 0 }
