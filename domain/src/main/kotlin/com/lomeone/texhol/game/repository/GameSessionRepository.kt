@@ -33,7 +33,7 @@ interface GameSessionRepository : JpaRepository<GameSession, Long> {
             "(select count(e) from GameEntry e where e.gameSession = s) as entries, " +
             "(select count(a) from GameEntry a where a.gameSession = s " +
             "and a.status = com.lomeone.texhol.game.entity.GameEntryStatus.ALIVE) as active, " +
-            "(select count(b) from GameEntry t join t._buyInRecords b where t.gameSession = s) as buyIns " +
+            "(select count(b) from GameEntry t join t._buyIns b where t.gameSession = s) as buyIns " +
             "from GameSession s where s in :sessions"
     )
     fun countBySessions(@Param("sessions") sessions: Collection<GameSession>): List<GameSessionCounts>

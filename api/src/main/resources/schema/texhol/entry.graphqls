@@ -1,0 +1,93 @@
+# 참가·리바이·아웃은 종료한 게임에서 GAME_SESSION_CLOSED다. 금액은 원 단위 0~100,000,000.
+
+type GameEntry {
+    id: ID!
+    nickname: String!
+    status: GameEntryStatus!
+    fromReservation: Boolean!
+    "시간순"
+    buyIns: [BuyIn!]!
+    rebuyCount: Int!
+    createdAt: String!
+}
+
+enum GameEntryStatus {
+    "참가 중"
+    ALIVE
+    "아웃"
+    SIT_OUT
+}
+
+type BuyIn {
+    id: ID!
+    type: BuyInType!
+    paymentMethod: PaymentMethod!
+    amount: Int!
+    createdAt: String!
+}
+
+enum BuyInType {
+    INITIAL
+    RE_BUY
+}
+
+enum PaymentMethod {
+    CASH
+    CARD
+    POINTS
+}
+
+extend type GameSession {
+    "최신 등록이 앞. 볼 수 없는 영업일이면 비어 있다."
+    entries: [GameEntry!]!
+}
+
+extend type Mutation {
+    "대기 예약을 참가 등록한다. 이미 참가 중이면 ALREADY_JOINED, 대기가 아니면 RESERVATION_NOT_WAITING."
+    checkInReservation(input: CheckInReservationInput!): EntryPayload!
+    "현장 참가. amount는 1인 바인. 대기 예약이 있는 닉네임은 그 예약이 참가 처리된다."
+    addWalkInEntries(input: AddWalkInEntriesInput!): AddWalkInEntriesPayload!
+    "아웃이면 ENTRY_OUT. 한도를 넘으면 REBUY_LIMIT_EXCEEDED이고, allowOverLimit=true면 저장한다."
+    addRebuy(input: AddRebuyInput!): EntryPayload!
+    setEntryOut(input: SetEntryOutInput!): EntryPayload!
+}
+
+input CheckInReservationInput {
+    clientRequestId: ID!
+    reservationId: ID!
+    paymentMethod: PaymentMethod!
+    amount: Int!
+}
+
+input AddWalkInEntriesInput {
+    clientRequestId: ID!
+    gameSessionId: ID!
+    nicknames: [String!]!
+    paymentMethod: PaymentMethod!
+    amount: Int!
+}
+
+type AddWalkInEntriesPayload {
+    gameSession: GameSession!
+    added: [GameEntry!]!
+    "BLANK, TOO_LONG, ALREADY_ENTERED"
+    rejected: [RejectedNickname!]!
+}
+
+input AddRebuyInput {
+    clientRequestId: ID!
+    entryId: ID!
+    paymentMethod: PaymentMethod!
+    amount: Int!
+    allowOverLimit: Boolean = false
+}
+
+input SetEntryOutInput {
+    entryId: ID!
+    out: Boolean!
+}
+
+type EntryPayload {
+    entry: GameEntry!
+    gameSession: GameSession!
+}

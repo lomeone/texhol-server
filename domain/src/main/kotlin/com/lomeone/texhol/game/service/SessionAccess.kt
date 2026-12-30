@@ -25,8 +25,9 @@ class SessionAccess(
     }
 
     fun checkDate(principal: Principal, date: LocalDate) {
-        if (principal.role != AccountRole.OWNER && date != BusinessDate.today(clock)) {
-            throw TexholException(TexholErrorCode.FORBIDDEN)
-        }
+        if (!canRead(principal, date)) throw TexholException(TexholErrorCode.FORBIDDEN)
     }
+
+    fun canRead(principal: Principal, date: LocalDate): Boolean =
+        principal.role == AccountRole.OWNER || date == BusinessDate.today(clock)
 }

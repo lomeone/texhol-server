@@ -1,6 +1,6 @@
 # Entity Diagram
 
-> `GameSession`의 제약·인덱스·상태 전이는 v2 기준이다. 그 밖에 코드와 다른 부분이 있으면 `docs/v2/`와 `schema/texhol_ddl.sql`이 우선한다.
+> `Player`·`GameSession`·`Reservation`·`BuyInRecord`의 필드·제약·상태 전이는 v2 기준이다. 그 밖에 코드와 다른 부분이 있으면 `docs/v2/`와 `schema/texhol_ddl.sql`이 우선한다.
 
 ## Texhol — 홀덤 매장 운영
 
@@ -18,7 +18,8 @@ erDiagram
 
     Player {
         Long    player_id   PK
-        String  nickname    "UK NOT NULL"
+        Long    store_id    FK
+        String  nickname    "NOT NULL"
         LocalDateTime createdAt
         LocalDateTime updatedAt
     }
@@ -65,6 +66,8 @@ erDiagram
     }
 
     BuyInRecord {
+        Long    buy_in_id       PK
+        Int     amount          "원"
         Long    game_entry_id   FK
         String  type            "INITIAL|RE_BUY"
         String  paymentMethod   "CASH|CARD|POINTS"
@@ -75,7 +78,7 @@ erDiagram
         Long    reservation_id  PK
         Long    game_session_id FK
         Long    player_id       FK
-        String  time            "ex. 1900  5분뒤  현장"
+        String  time            "HH:mm  nullable(현장)"
         String  status          "WAITING|REGISTERED|CANCELLED"
         LocalDateTime createdAt
         LocalDateTime updatedAt
@@ -118,7 +121,6 @@ stateDiagram-v2
         [*] --> WAITING
         WAITING    --> REGISTERED : register()
         WAITING    --> CANCELLED  : cancel()
-        REGISTERED --> CANCELLED  : cancel()
     }
 ```
 
@@ -146,7 +148,7 @@ graph TD
         GameType["GameType\n게임 유형"]
         GameSession["GameSession\n게임 세션"]
         GameEntry["GameEntry\n참여 엔트리"]
-        BuyInRecord["BuyInRecord\n바이인 기록\n@Embeddable"]
+        BuyInRecord["BuyInRecord\n바이인 기록"]
         Reservation["Reservation\n사전 예약"]
 
         Store --> Game
@@ -174,12 +176,12 @@ graph TD
 | 테이블 | 유니크 키 | 설명 |
 |---|---|---|
 | `stores` | `name` | 매장명 중복 불가 |
-| `players` | `nickname` | 닉네임 중복 불가 |
+| `players` | `(store_id, nickname)` | 매장 안에서 닉네임 중복 불가 |
 | `games` | `(store_id, game_type, session)` | 매장·유형·회차 조합 |
 | `game_types` | `(store_id, name)` | 매장 내 게임 유형명 |
 | `game_sessions` | `(game_id, business_date, session)` | 영업일·게임 종류 안의 부 |
 | `game_entries` | `(game_session_id, player_id)` | 세션 내 플레이어 중복 참가 불가 |
-| `reservations` | `(game_session_id, player_id)` | 세션 내 플레이어 중복 예약 불가 |
+| `reservations` | `(game_session_id, reservation_number)` | 게임 안의 접수 번호. 대기 중복은 서버가 막는다 |
 
 ## 인덱스 (Indexes)
 

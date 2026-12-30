@@ -50,12 +50,13 @@ CREATE TABLE stores (
 -- ============================================================================
 CREATE TABLE players (
     player_id BIGINT NOT NULL AUTO_INCREMENT COMMENT '플레이어 ID (PK)',
-    nickname VARCHAR(255) NOT NULL COMMENT '닉네임',
+    store_id BIGINT NOT NULL COMMENT '매장 ID',
+    nickname VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_as_ci NOT NULL COMMENT '닉네임',
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '생성일시',
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '수정일시',
 
     PRIMARY KEY (player_id),
-    UNIQUE KEY idx_players_nickname_u1 (nickname)
+    UNIQUE KEY idx_players_store_id_nickname_u1 (store_id, nickname)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='플레이어';
 
 -- ============================================================================
@@ -109,14 +110,15 @@ CREATE TABLE game_sessions (
 CREATE TABLE reservations (
     reservation_id BIGINT NOT NULL AUTO_INCREMENT COMMENT '예약 ID (PK)',
     game_session_id BIGINT NOT NULL COMMENT '게임 세션 ID (FK)',
+    reservation_number INT NOT NULL COMMENT '접수 번호',
     player_id BIGINT NOT NULL COMMENT '플레이어 ID (FK)',
-    time VARCHAR(50) NOT NULL COMMENT '예약 시간 (예: "20:30", "현장")',
+    time VARCHAR(50) NULL COMMENT '도착 예정 시각 HH:mm (NULL 현장)',
     status VARCHAR(20) NOT NULL DEFAULT 'WAITING' COMMENT '상태 (WAITING, REGISTERED, CANCELLED)',
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '생성일시',
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '수정일시',
 
     PRIMARY KEY (reservation_id),
-    UNIQUE KEY idx_reservations_game_session_id_player_id_u1 (game_session_id, player_id),
+    UNIQUE KEY idx_reservations_game_session_id_reservation_number_u1 (game_session_id, reservation_number),
     KEY idx_reservations_player_id (player_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='예약';
 
@@ -128,6 +130,7 @@ CREATE TABLE game_entries (
     game_entry_id BIGINT NOT NULL AUTO_INCREMENT COMMENT '게임 엔트리 ID (PK)',
     game_session_id BIGINT NOT NULL COMMENT '게임 세션 ID (FK)',
     player_id BIGINT NOT NULL COMMENT '플레이어 ID (FK)',
+    reservation_id BIGINT NULL COMMENT '예약에서 온 참가면 그 예약',
     status VARCHAR(20) NOT NULL DEFAULT 'ALIVE' COMMENT '상태 (ALIVE, SIT_OUT)',
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '생성일시',
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '수정일시',
@@ -140,14 +143,17 @@ CREATE TABLE game_entries (
 -- ============================================================================
 -- Table: buy_in_records
 -- Description: 바이인 기록 (초기 바이인 + 리바이)
--- Note: ElementCollection으로 game_entries에 종속
+-- Note: game_entries에 종속. 리바이 삭제와 참가 취소 때 지운다
 -- ============================================================================
 CREATE TABLE buy_in_records (
+    buy_in_id BIGINT NOT NULL AUTO_INCREMENT COMMENT 'ID (PK)',
     game_entry_id BIGINT NOT NULL COMMENT '게임 엔트리 ID (FK)',
     type VARCHAR(20) NOT NULL COMMENT '타입 (INITIAL, RE_BUY)',
     payment_method VARCHAR(20) NOT NULL COMMENT '결제 수단 (CASH, CARD, POINTS)',
+    amount INT NOT NULL DEFAULT 0 COMMENT '금액(원)',
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '생성일시',
 
+    PRIMARY KEY (buy_in_id),
     KEY idx_buy_in_records_game_entry_id (game_entry_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='바이인 기록';
 
@@ -220,10 +226,10 @@ INSERT INTO stores (name, location, address, image_url, created_at, updated_at) 
 ('KMGM 이태원', '서울시 용산구', '서울시 용산구 이태원로 456', 'https://picsum.photos/seed/kmgm-1/600/400', NOW(), NOW());
 
 -- Insert sample players
-INSERT INTO players (nickname, created_at, updated_at) VALUES
-('김철수', NOW(), NOW()),
-('이영희', NOW(), NOW()),
-('박지민', NOW(), NOW());
+INSERT INTO players (store_id, nickname, created_at, updated_at) VALUES
+(1, '김철수', NOW(), NOW()),
+(1, '이영희', NOW(), NOW()),
+(1, '박지민', NOW(), NOW());
 
 -- Insert sample games
 INSERT INTO games (store_id, name, schedule_type, day_of_week, description, created_at, updated_at) VALUES

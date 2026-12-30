@@ -77,6 +77,16 @@ class GameSession private constructor(
         }
     }
 
+    /** 참가·리바이·아웃은 종료 전까지. */
+    fun ensureNotClosed() {
+        if (status == GameSessionStatus.CLOSED) throw TexholException(TexholErrorCode.GAME_SESSION_CLOSED)
+    }
+
+    /** 예약 추가는 접수 중일 때만. */
+    fun ensureRecruiting() {
+        if (status != GameSessionStatus.RECRUITING) throw TexholException(TexholErrorCode.GAME_NOT_RECRUITING)
+    }
+
     /**
      * 같은 상태를 다시 요청하면 아무것도 하지 않는다(재시도).
      * 종료한 게임은 점장만 `EARLY_CLOSE`로 다시 열 수 있다(D-110).

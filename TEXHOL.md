@@ -1,5 +1,7 @@
 # TEXHOL PRD
 
+> v2에서 API와 일부 규칙이 바뀌었다. 이 문서의 연산 목록처럼 코드와 다른 부분은 `docs/v2/`와 GraphQL 스키마가 우선한다.
+
 ## 1. 문서 목적
 
 TEXHOL은 홀덤 매장의 게임 일정, 예약, 실제 참가, 바이인/리바이 기록을 관리하는 백엔드 서비스다. 이 문서는 현재 구현된 texhol 도메인을 기준으로 제품 요구사항을 정리하고, 앞으로 API/도메인/데이터베이스를 확장할 때 기준이 되는 비즈니스 문서로 사용한다.
@@ -63,7 +65,7 @@ texhol 사용자 화면 또는 운영 도구에서 GraphQL API를 호출한다. 
 예약과 참가의 주체가 되는 플레이어다. 현재는 닉네임 기반 식별을 사용한다.
 
 - 주요 필드: `id`, `nickname`
-- 대표 규칙: 같은 닉네임의 플레이어를 중복 생성할 수 없다.
+- 대표 규칙: 플레이어는 매장별이고, 같은 매장에서 같은 닉네임의 플레이어를 중복 생성할 수 없다(v2).
 - `findOrCreatePlayer`는 닉네임이 있으면 기존 플레이어를 반환하고, 없으면 새로 생성한다.
 
 ### GameType
@@ -90,9 +92,9 @@ texhol 사용자 화면 또는 운영 도구에서 GraphQL API를 호출한다. 
 
 - 주요 필드: `id`, `gameSession`, `player`, `time`, `status`
 - `status`: `WAITING`, `REGISTERED`, `CANCELLED`
-- 대표 규칙: 같은 게임 세션에 같은 플레이어는 하나의 예약만 가질 수 있다.
+- 대표 규칙: 같은 게임 세션에 같은 플레이어의 대기 예약은 하나다(v2).
 - 대표 규칙: 예약은 `WAITING` 상태에서만 참가 등록으로 전환된다.
-- 대표 규칙: 이미 취소된 예약을 다시 취소할 수 없다.
+- 대표 규칙: 이미 취소한 예약을 다시 취소하면 그대로 성공한다. 참가한 예약은 취소할 수 없다(v2).
 
 ### GameEntry
 
@@ -178,14 +180,14 @@ texhol 사용자 화면 또는 운영 도구에서 GraphQL API를 호출한다. 
 ## 9. 비즈니스 규칙
 
 - 매장명은 전체 서비스에서 유일해야 한다.
-- 플레이어 닉네임은 전체 서비스에서 유일해야 한다.
+- 플레이어 닉네임은 매장 안에서 유일해야 한다(v2).
 - 게임 타입 이름은 같은 매장 안에서 유일해야 한다.
 - 게임 세션은 `game + 영업일 + 부(session)` 조합으로 유일해야 한다(v2, `docs/v2/PLAN.md`).
 - 게임 타입은 자신이 속한 매장에 대해서만 세션을 만들 수 있다.
-- 예약은 `gameSessionId + playerId` 조합으로 유일해야 한다.
+- 한 게임에 같은 플레이어의 대기 예약은 하나다. 취소한 뒤에는 다시 예약할 수 있다(v2).
 - 엔트리는 `gameSessionId + playerId` 조합으로 유일해야 한다.
 - 예약 등록은 `WAITING` 상태에서만 가능하다.
-- 예약 취소는 이미 `CANCELLED` 상태인 경우 실패해야 한다.
+- 이미 `CANCELLED`인 예약의 취소는 그대로 성공한다(v2, 재시도).
 - 예약 플레이어 변경 시 변경 대상 플레이어가 같은 세션에 이미 예약되어 있으면 실패해야 한다.
 - 엔트리 플레이어 변경 시 변경 대상 플레이어가 같은 세션에 이미 참가 중이면 실패해야 한다.
 - 리바이는 `ALIVE` 상태의 엔트리에만 가능하다.
@@ -250,10 +252,10 @@ TEXHOL API는 GraphQL 스키마를 통해 제공된다.
 ### 필수 Unique Index
 
 - `stores.name`
-- `players.nickname`
+- `players.store_id + nickname`
 - `game_types.store_id + name`
 - `game_sessions.game_id + business_date + session`
-- `reservations.game_session_id + player_id`
+- `reservations.game_session_id + reservation_number`
 - `game_entries.game_session_id + player_id`
 - `games.store_id + game_type + session` 레거시 호환
 
