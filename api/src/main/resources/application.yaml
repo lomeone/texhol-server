@@ -14,6 +14,10 @@ spring:
         format_sql: true
     open-in-view: false
 
+  graphql:
+    graphiql:
+      enabled: false
+
   servlet:
     multipart:
       max-file-size: 10MB
@@ -22,11 +26,31 @@ spring:
 server:
   shutdown: graceful
 
+dgs:
+  graphql:
+    graphiql:
+      enabled: false
+    introspection:
+      enabled: false
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
 cloud:
   aws:
     region: ap-northeast-2
 
 texhol:
+  session:
+    cookie-secure: true
+  # 매장의 첫 점장 계정. 세 값(store-id, login-id, password)이 모두 있을 때만 만든다.
+  bootstrap-owner:
+    store-id: ${TEXHOL_BOOTSTRAP_STORE_ID:}
+    login-id: ${TEXHOL_BOOTSTRAP_LOGIN_ID:}
+    password: ${TEXHOL_BOOTSTRAP_PASSWORD:}
   database:
     datasource:
       primary:
