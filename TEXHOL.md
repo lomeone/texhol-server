@@ -182,7 +182,7 @@ texhol 사용자 화면 또는 운영 도구에서 GraphQL API를 호출한다. 
 - 게임 타입 이름은 같은 매장 안에서 유일해야 한다.
 - 게임 세션은 `game + 영업일 + 부(session)` 조합으로 유일해야 한다(v2, `docs/v2/PLAN.md`).
 - 게임 타입은 자신이 속한 매장에 대해서만 세션을 만들 수 있다.
-- 예약은 `gameSessionId + playerId` 조합으로 유일해야 한다.
+- 한 게임에 같은 플레이어의 대기 예약은 하나다. 취소한 뒤에는 다시 예약할 수 있다(v2).
 - 엔트리는 `gameSessionId + playerId` 조합으로 유일해야 한다.
 - 예약 등록은 `WAITING` 상태에서만 가능하다.
 - 예약 취소는 이미 `CANCELLED` 상태인 경우 실패해야 한다.
@@ -253,7 +253,7 @@ TEXHOL API는 GraphQL 스키마를 통해 제공된다.
 - `players.nickname`
 - `game_types.store_id + name`
 - `game_sessions.game_id + business_date + session`
-- `reservations.game_session_id + player_id`
+- `reservations.game_session_id + reservation_number`
 - `game_entries.game_session_id + player_id`
 - `games.store_id + game_type + session` 레거시 호환
 

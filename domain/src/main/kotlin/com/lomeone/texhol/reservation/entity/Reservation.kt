@@ -1,9 +1,10 @@
 package com.lomeone.texhol.reservation.entity
 
 import com.lomeone.common.entity.AuditEntity
-import com.lomeone.texhol.player.entity.Player
+import com.lomeone.texhol.common.TexholErrorCode
+import com.lomeone.texhol.common.TexholException
 import com.lomeone.texhol.game.entity.GameSession
-import com.lomeone.texhol.reservation.exception.ReservationInvalidStatusException
+import com.lomeone.texhol.player.entity.Player
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
@@ -17,13 +18,14 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 
+/** 취소해도 지우지 않는다. 같은 닉네임이 다시 예약하면 새 번호의 예약이 된다. */
 @Entity
 @Table(
     name = "reservations",
     indexes = [
         Index(
-            name = "idx_reservations_game_session_id_player_id_u1",
-            columnList = "game_session_id, player_id",
+            name = "idx_reservations_game_session_id_reservation_number_u1",
+            columnList = "game_session_id, reservation_number",
             unique = true
         ),
         Index(
@@ -39,7 +41,11 @@ class Reservation(
 
     player: Player,
 
-    val time: String
+    /** 접수 번호. 게임 안에서 다시 쓰지 않는다. */
+    @Column(name = "reservation_number")
+    val number: Int,
+
+    arrivalTime: String?
 ) : AuditEntity() {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -51,35 +57,35 @@ class Reservation(
     var player: Player = player
         protected set
 
+    /** 도착 예정 시각 "HH:mm". null이면 현장. */
+    @Column(name = "time")
+    var arrivalTime: String? = arrivalTime
+        protected set
+
     @Enumerated(EnumType.STRING)
     var status: ReservationStatus = ReservationStatus.WAITING
         protected set
 
-    fun changePlayer(player: Player) {
-        if (this.status == ReservationStatus.CANCELLED) {
-            throw ReservationInvalidStatusException(
-                detail = mapOf("reservationId" to this.id, "status" to this.status)
-            )
-        }
+    fun update(player: Player, arrivalTime: String?) {
+        ensureWaiting()
         this.player = player
+        this.arrivalTime = arrivalTime
     }
 
     fun register() {
-        if (this.status != ReservationStatus.WAITING) {
-            throw ReservationInvalidStatusException(
-                detail = mapOf("reservationId" to this.id, "status" to this.status)
-            )
-        }
+        ensureWaiting()
         this.status = ReservationStatus.REGISTERED
     }
 
+    /** 이미 취소한 예약은 그대로 둔다(재시도). 참가한 예약은 취소할 수 없다. */
     fun cancel() {
-        if (this.status == ReservationStatus.CANCELLED) {
-            throw ReservationInvalidStatusException(
-                detail = mapOf("reservationId" to this.id, "status" to this.status)
-            )
-        }
+        if (status == ReservationStatus.CANCELLED) return
+        ensureWaiting()
         this.status = ReservationStatus.CANCELLED
+    }
+
+    private fun ensureWaiting() {
+        if (status != ReservationStatus.WAITING) throw TexholException(TexholErrorCode.RESERVATION_NOT_WAITING)
     }
 }
 

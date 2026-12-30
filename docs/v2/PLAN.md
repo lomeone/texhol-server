@@ -14,7 +14,7 @@ API 계약 초안은 [schema.graphqls](schema.graphqls).
 | 로그인 요청 폭주 | 해시 동시 실행을 코어의 절반으로 제한. IP별 제한은 서버에 없다 | 모든 웹 요청이 Next 서버 IP로 오므로, 필요하면 Next 앞단(배포 환경)에서 제한한다 |
 | 매장 범위 | 계정의 매장에서 정함. 다른 매장 ID는 `NOT_FOUND` | AC-114, DAC-31 |
 | 손님 | `players`를 매장별로(`store_id`, `nickname`). API는 닉네임을 받는다 | GAPS 3장, `"dummy"` 결함 제거 |
-| 동시성 | 게임 안의 변경은 게임 행을 잠그고(`FOR UPDATE`) 처리. 잠금 조회를 트랜잭션의 첫 조회로 둔다(MySQL REPEATABLE READ에서는 앞선 조회의 스냅샷만 보인다) | 접수 번호, 중복 참가, 리바이 한도 |
+| 동시성 | 게임 안의 변경은 게임 행을 잠그고(`FOR UPDATE`) 처리. 잠금 조회를 트랜잭션의 첫 조회로 두거나(게임 상태·영업 마감), `READ_COMMITTED`로 실행한다(예약·참가). MySQL REPEATABLE READ에서는 앞선 조회의 스냅샷만 보인다 | 접수 번호, 중복 참가, 리바이 한도 |
 | 중복 요청 | `clientRequestId`를 `idempotency_keys`에 저장 | AC-138, DESIGN-SPEC 저장 규칙 4 |
 | 영업일·시각 | 한국 시간 06:00 경계, 일시는 `+09:00`으로 응답 | D-111 |
 | 다른 기기 반영 | 구독 없음. 클라이언트가 10초 이내 간격으로 조회 | AC-156 |
@@ -43,3 +43,4 @@ API 계약 초안은 [schema.graphqls](schema.graphqls).
 ## 검수에서 넘긴 조건
 
 - 스태프는 직전 영업일까지 마감할 수 있고 그 영업일의 조회·기록은 거부한다(PRD AC-172). S4에서 `BusinessDay.payments`를 붙일 때 이 응답으로 스태프에게 지난 영업일 결제 합계가 나가지 않게 한다.
+- S4의 `cancelEntry`는 `game_entries.reservation_id`의 예약을 대기로 되돌린다(AC-141). 종료한 게임에서 되돌릴 때의 처리를 정해야 한다.

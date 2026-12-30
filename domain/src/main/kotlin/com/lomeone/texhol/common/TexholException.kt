@@ -17,7 +17,14 @@ enum class TexholErrorCode(val category: ExceptionCategory) {
     DUPLICATE_GAME_NAME(ExceptionCategory.BAD_REQUEST),
     INACTIVE_GAME(ExceptionCategory.BAD_REQUEST),
     INVALID_STATUS_CHANGE(ExceptionCategory.BAD_REQUEST),
-    REQUEST_ID_CONFLICT(ExceptionCategory.BAD_REQUEST)
+    REQUEST_ID_CONFLICT(ExceptionCategory.BAD_REQUEST),
+    DUPLICATE_NICKNAME(ExceptionCategory.BAD_REQUEST),
+    ALREADY_JOINED(ExceptionCategory.BAD_REQUEST),
+    GAME_NOT_RECRUITING(ExceptionCategory.BAD_REQUEST),
+    GAME_SESSION_CLOSED(ExceptionCategory.BAD_REQUEST),
+    RESERVATION_NOT_WAITING(ExceptionCategory.BAD_REQUEST),
+    ENTRY_OUT(ExceptionCategory.BAD_REQUEST),
+    REBUY_LIMIT_EXCEEDED(ExceptionCategory.BAD_REQUEST)
 }
 
 class TexholException(

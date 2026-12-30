@@ -6,17 +6,13 @@ import com.lomeone.generated.types.Game
 import com.lomeone.generated.types.GameInput
 import com.lomeone.generated.types.GameSession
 import com.lomeone.generated.types.GameSessionPayload
-import com.lomeone.generated.types.GameSessionStatus
 import com.lomeone.generated.types.OpenGameSessionInput
-import com.lomeone.generated.types.ScheduleType
 import com.lomeone.generated.types.UpdateGameSessionStatusInput
 import com.lomeone.texhol.common.invalidInput
 import com.lomeone.texhol.game.service.BusinessDayView
 import com.lomeone.texhol.game.service.GameCommand
 import com.lomeone.texhol.game.service.GameSessionOperations
-import com.lomeone.texhol.game.service.GameSessionView
 import com.lomeone.texhol.game.service.GameSettings
-import com.lomeone.texhol.game.service.GameView
 import com.lomeone.texhol.security.principal
 import com.netflix.graphql.dgs.DgsComponent
 import com.netflix.graphql.dgs.DgsMutation
@@ -106,33 +102,5 @@ class GameDataFetcher(
     private fun BusinessDayView.toGraphQL() = BusinessDay(
         date = date.toString(),
         gameSessions = gameSessions.map { it.toGraphQL() }
-    )
-
-    private fun GameSessionView.toGraphQL() = GameSession(
-        id = id.toString(),
-        businessDate = businessDate.toString(),
-        game = game.toGraphQL(),
-        round = round,
-        startTime = startTime.toGraphQL(),
-        status = GameSessionStatus.valueOf(status.name),
-        waitingCount = waitingCount,
-        entryCount = entryCount,
-        activeCount = activeCount,
-        totalEntries = totalEntries
-    )
-
-    private fun GameView.toGraphQL() = Game(
-        id = id.toString(),
-        name = name,
-        scheduleType = ScheduleType.valueOf(scheduleType.name),
-        dayOfWeek = dayOfWeek?.let { if (it == 0) 7 else it },
-        startTime = startTime.toGraphQL(),
-        buyInAmount = buyInAmount,
-        rebuyAmount = rebuyAmount,
-        rebuyLimit = rebuyLimit,
-        minPlayers = minPlayers,
-        description = description,
-        active = active,
-        nextRound = nextRound
     )
 }

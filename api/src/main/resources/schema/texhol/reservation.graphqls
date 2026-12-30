@@ -1,0 +1,60 @@
+# 닉네임 입력: 앞뒤 공백을 지우고 20자까지. 대소문자는 구분하지 않는다.
+# 여러 명 입력은 1~50명. 200자를 넘는 값이 섞이면 요청 전체가 INVALID_INPUT(nicknames)이다.
+
+type Reservation {
+    id: ID!
+    "접수 번호. 게임 안에서 다시 쓰지 않는다."
+    number: Int!
+    nickname: String!
+    "\"HH:mm\". null이면 현장."
+    arrivalTime: String
+}
+
+enum RejectReason {
+    BLANK
+    TOO_LONG
+    ALREADY_WAITING
+    ALREADY_ENTERED
+}
+
+type RejectedNickname {
+    nickname: String!
+    reason: RejectReason!
+}
+
+extend type GameSession {
+    "대기 중인 예약만, 접수 번호순. 볼 수 없는 영업일이면 비어 있다."
+    reservations: [Reservation!]!
+}
+
+extend type Mutation {
+    "접수 중인 게임에만(GAME_NOT_RECRUITING). 되는 닉네임은 추가하고 안 되는 닉네임은 rejected로 돌려준다."
+    addReservations(input: AddReservationsInput!): AddReservationsPayload!
+    "대기 중인 예약만(RESERVATION_NOT_WAITING). 다른 대기 예약·참가자와 겹치면 DUPLICATE_NICKNAME."
+    updateReservation(input: UpdateReservationInput!): GameSessionPayload!
+    "이미 취소한 예약이면 그대로 성공한다."
+    cancelReservation(input: CancelReservationInput!): GameSessionPayload!
+}
+
+input AddReservationsInput {
+    clientRequestId: ID!
+    gameSessionId: ID!
+    nicknames: [String!]!
+    arrivalTime: String
+}
+
+type AddReservationsPayload {
+    gameSession: GameSession!
+    added: [Reservation!]!
+    rejected: [RejectedNickname!]!
+}
+
+input UpdateReservationInput {
+    reservationId: ID!
+    nickname: String!
+    arrivalTime: String
+}
+
+input CancelReservationInput {
+    reservationId: ID!
+}

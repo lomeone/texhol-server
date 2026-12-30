@@ -50,7 +50,7 @@ CREATE TABLE stores (
 -- ============================================================================
 CREATE TABLE players (
     player_id BIGINT NOT NULL AUTO_INCREMENT COMMENT '플레이어 ID (PK)',
-    nickname VARCHAR(255) NOT NULL COMMENT '닉네임',
+    nickname VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL COMMENT '닉네임',
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '생성일시',
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '수정일시',
 
@@ -109,14 +109,15 @@ CREATE TABLE game_sessions (
 CREATE TABLE reservations (
     reservation_id BIGINT NOT NULL AUTO_INCREMENT COMMENT '예약 ID (PK)',
     game_session_id BIGINT NOT NULL COMMENT '게임 세션 ID (FK)',
+    reservation_number INT NOT NULL COMMENT '접수 번호',
     player_id BIGINT NOT NULL COMMENT '플레이어 ID (FK)',
-    time VARCHAR(50) NOT NULL COMMENT '예약 시간 (예: "20:30", "현장")',
+    time VARCHAR(50) NULL COMMENT '도착 예정 시각 HH:mm (NULL 현장)',
     status VARCHAR(20) NOT NULL DEFAULT 'WAITING' COMMENT '상태 (WAITING, REGISTERED, CANCELLED)',
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '생성일시',
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '수정일시',
 
     PRIMARY KEY (reservation_id),
-    UNIQUE KEY idx_reservations_game_session_id_player_id_u1 (game_session_id, player_id),
+    UNIQUE KEY idx_reservations_game_session_id_reservation_number_u1 (game_session_id, reservation_number),
     KEY idx_reservations_player_id (player_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='예약';
 
@@ -128,6 +129,7 @@ CREATE TABLE game_entries (
     game_entry_id BIGINT NOT NULL AUTO_INCREMENT COMMENT '게임 엔트리 ID (PK)',
     game_session_id BIGINT NOT NULL COMMENT '게임 세션 ID (FK)',
     player_id BIGINT NOT NULL COMMENT '플레이어 ID (FK)',
+    reservation_id BIGINT NULL COMMENT '예약에서 온 참가면 그 예약',
     status VARCHAR(20) NOT NULL DEFAULT 'ALIVE' COMMENT '상태 (ALIVE, SIT_OUT)',
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '생성일시',
     updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6) COMMENT '수정일시',
@@ -143,11 +145,14 @@ CREATE TABLE game_entries (
 -- Note: ElementCollection으로 game_entries에 종속
 -- ============================================================================
 CREATE TABLE buy_in_records (
+    buy_in_id BIGINT NOT NULL AUTO_INCREMENT COMMENT 'ID (PK)',
     game_entry_id BIGINT NOT NULL COMMENT '게임 엔트리 ID (FK)',
     type VARCHAR(20) NOT NULL COMMENT '타입 (INITIAL, RE_BUY)',
     payment_method VARCHAR(20) NOT NULL COMMENT '결제 수단 (CASH, CARD, POINTS)',
+    amount INT NOT NULL DEFAULT 0 COMMENT '금액(원)',
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) COMMENT '생성일시',
 
+    PRIMARY KEY (buy_in_id),
     KEY idx_buy_in_records_game_entry_id (game_entry_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='바이인 기록';
 

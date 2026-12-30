@@ -1,11 +1,11 @@
 package com.lomeone.texhol.game.entity
 
 import com.lomeone.common.entity.AuditEntity
+import com.lomeone.texhol.common.TexholErrorCode
+import com.lomeone.texhol.common.TexholException
 import com.lomeone.texhol.player.entity.Player
-import com.lomeone.texhol.game.exception.GameEntryNotAliveException
-import jakarta.persistence.CollectionTable
+import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
-import jakarta.persistence.ElementCollection
 import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
@@ -16,7 +16,10 @@ import jakarta.persistence.Id
 import jakarta.persistence.Index
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
+import jakarta.persistence.OneToMany
+import jakarta.persistence.OrderBy
 import jakarta.persistence.Table
+import java.time.LocalDateTime
 
 @Entity
 @Table(
@@ -38,7 +41,10 @@ class GameEntry protected constructor(
     @JoinColumn(name = "game_session_id", nullable = false)
     val gameSession: GameSession,
 
-    player: Player
+    player: Player,
+
+    /** 예약에서 온 참가면 그 예약. */
+    val reservationId: Long?
 ) : AuditEntity() {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -54,45 +60,42 @@ class GameEntry protected constructor(
     var player: Player = player
         protected set
 
-    @ElementCollection(fetch = FetchType.LAZY)
-    @CollectionTable(
-        name = "buy_in_records",
-        joinColumns = [JoinColumn(name = "game_entry_id")]
-    )
-    private val _buyInRecords: MutableList<BuyInRecord> = mutableListOf()
-    val buyInRecords: List<BuyInRecord> get() = _buyInRecords.toList()
+    @OneToMany(mappedBy = "entry", cascade = [CascadeType.ALL], orphanRemoval = true)
+    @OrderBy("id")
+    private val _buyIns: MutableList<BuyIn> = mutableListOf()
+    val buyIns: List<BuyIn> get() = _buyIns.toList()
 
-    val reBuyCount: Int get() = _buyInRecords.count { it.type == BuyInType.RE_BUY }
+    val rebuyCount: Int get() = _buyIns.count { it.type == BuyInType.RE_BUY }
 
     companion object {
         fun create(
             gameSession: GameSession,
             player: Player,
-            initialPayment: PaymentMethod
+            reservationId: Long?,
+            paymentMethod: PaymentMethod,
+            amount: Int,
+            now: LocalDateTime
         ): GameEntry {
-            val entry = GameEntry(gameSession, player)
-            entry._buyInRecords.add(BuyInRecord(BuyInType.INITIAL, initialPayment))
+            val entry = GameEntry(gameSession, player, reservationId)
+            entry._buyIns.add(BuyIn(entry, BuyInType.INITIAL, paymentMethod, amount, now))
             return entry
         }
     }
 
-    fun changePlayer(player: Player) {
-        this.player = player
-    }
-
-    fun addReBuy(method: PaymentMethod) {
-        if (this.status != GameEntryStatus.ALIVE) {
-            throw GameEntryNotAliveException(detail = mapOf("gameSession" to this.gameSession.id, "player" to this.player.id))
+    /**
+     * [limit]을 넘는 리바이는 [allowOverLimit]을 확인받아야 기록한다(AC-134).
+     * [limit]이 null이면 제한이 없고 0이면 첫 리바이부터 확인한다.
+     */
+    fun addRebuy(paymentMethod: PaymentMethod, amount: Int, limit: Int?, allowOverLimit: Boolean, now: LocalDateTime) {
+        if (status != GameEntryStatus.ALIVE) throw TexholException(TexholErrorCode.ENTRY_OUT)
+        if (!allowOverLimit && limit != null && rebuyCount >= limit) {
+            throw TexholException(TexholErrorCode.REBUY_LIMIT_EXCEEDED)
         }
-        _buyInRecords.add(BuyInRecord(BuyInType.RE_BUY, method))
+        _buyIns.add(BuyIn(this, BuyInType.RE_BUY, paymentMethod, amount, now))
     }
 
-    fun sitOut() {
-        this.status = GameEntryStatus.SIT_OUT
-    }
-
-    fun returnToGame() {
-        this.status = GameEntryStatus.ALIVE
+    fun changeOut(out: Boolean) {
+        this.status = if (out) GameEntryStatus.SIT_OUT else GameEntryStatus.ALIVE
     }
 }
 

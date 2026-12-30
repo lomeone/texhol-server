@@ -1,202 +1,59 @@
 package com.lomeone.texhol.game.entity
 
-import com.lomeone.texhol.game.entity.Game
-import com.lomeone.texhol.game.entity.ScheduleType
+import com.lomeone.texhol.common.TexholErrorCode
+import com.lomeone.texhol.common.TexholException
 import com.lomeone.texhol.player.entity.Player
 import com.lomeone.texhol.store.entity.Store
 import io.kotest.assertions.throwables.shouldThrow
-import io.kotest.core.spec.style.FreeSpec
-import io.kotest.matchers.collections.shouldHaveSize
+import io.kotest.core.spec.style.StringSpec
 import io.kotest.matchers.shouldBe
+import java.time.LocalDate
+import java.time.LocalDateTime
 
-class GameEntryTest : FreeSpec({
-    fun createStore() = Store(
-        name = "강남점",
-        location = "서울 강남구",
-        address = null,
-        imageUrl = "https://example.com/store.jpg"
-    )
+class GameEntryTest : StringSpec({
+    val store = Store("매장", "서울", null, "https://example.com/a.png")
+    val session = GameSession.create(store, Game(store, "데일리", ScheduleType.DAILY, null, null), 1, LocalDate.of(2026, 12, 30))
+    val now = LocalDateTime.of(2026, 12, 30, 20, 0)
 
-    fun createGame(store: Store) = Game(
-        store = store,
-        name = "데일리",
-        scheduleType = ScheduleType.DAILY,
-        dayOfWeek = null,
-        description = null
-    )
+    fun entry(amount: Int = 50000) =
+        GameEntry.create(session, Player(1, "민수"), null, PaymentMethod.CASH, amount, now)
 
-    fun createGameSession(store: Store, game: Game) = GameSession.create(
-        store = store,
-        game = game,
-        round = 1,
-        businessDate = java.time.LocalDate.of(2026, 12, 30)
-    )
+    fun GameEntry.rebuy(limit: Int?, allow: Boolean = false) =
+        addRebuy(PaymentMethod.CARD, 30000, limit, allow, now)
 
-    fun createPlayer(nickname: String) = Player(nickname = nickname)
+    fun codeOf(block: () -> Unit) = shouldThrow<TexholException> { block() }.code
 
-    "게임 참가 생성할 때" - {
-        "초기 결제 정보와 함께 게임 참가를 생성할 수 있다" {
-            val store = createStore()
-            val game = createGame(store)
-            val gameSession = createGameSession(store, game)
-            val player = createPlayer("홍길동")
-
-            val gameEntry = GameEntry.create(
-                gameSession = gameSession,
-                player = player,
-                initialPayment = PaymentMethod.CASH
-            )
-
-            gameEntry.gameSession shouldBe gameSession
-            gameEntry.player shouldBe player
-            gameEntry.status shouldBe GameEntryStatus.ALIVE
-            gameEntry.buyInRecords shouldHaveSize 1
-            gameEntry.buyInRecords[0].type shouldBe BuyInType.INITIAL
-            gameEntry.buyInRecords[0].paymentMethod shouldBe PaymentMethod.CASH
-        }
-
-        "기본 상태는 ALIVE다" {
-            val store = createStore()
-            val game = createGame(store)
-            val gameSession = createGameSession(store, game)
-            val player = createPlayer("홍길동")
-
-            val gameEntry = GameEntry.create(gameSession, player, PaymentMethod.CARD)
-
-            gameEntry.status shouldBe GameEntryStatus.ALIVE
-        }
-
-        "다양한 결제 수단으로 참가할 수 있다" {
-            val store = createStore()
-            val game = createGame(store)
-            val gameSession = createGameSession(store, game)
-
-            val entry1 = GameEntry.create(gameSession, createPlayer("홍길동"), PaymentMethod.CASH)
-            val entry2 = GameEntry.create(gameSession, createPlayer("김철수"), PaymentMethod.CARD)
-            val entry3 = GameEntry.create(gameSession, createPlayer("이영희"), PaymentMethod.POINTS)
-
-            entry1.buyInRecords[0].paymentMethod shouldBe PaymentMethod.CASH
-            entry2.buyInRecords[0].paymentMethod shouldBe PaymentMethod.CARD
-            entry3.buyInRecords[0].paymentMethod shouldBe PaymentMethod.POINTS
-        }
+    "참가하면 바인 기록이 하나 생기고 0원도 저장한다" {
+        entry(0).buyIns.map { it.type to it.amount } shouldBe listOf(BuyInType.INITIAL to 0)
     }
 
-    "바이인 기록 관리할 때" - {
-        "리바이를 추가할 수 있다" {
-            val store = createStore()
-            val game = createGame(store)
-            val gameSession = createGameSession(store, game)
-            val player = createPlayer("홍길동")
-            val gameEntry = GameEntry.create(gameSession, player, PaymentMethod.CASH)
-
-            gameEntry.addReBuy(PaymentMethod.CARD)
-
-            gameEntry.buyInRecords shouldHaveSize 2
-            gameEntry.buyInRecords[0].type shouldBe BuyInType.INITIAL
-            gameEntry.buyInRecords[1].type shouldBe BuyInType.RE_BUY
-            gameEntry.buyInRecords[1].paymentMethod shouldBe PaymentMethod.CARD
-        }
-
-        "여러 번 리바이할 수 있다" {
-            val store = createStore()
-            val game = createGame(store)
-            val gameSession = createGameSession(store, game)
-            val player = createPlayer("홍길동")
-            val gameEntry = GameEntry.create(gameSession, player, PaymentMethod.CASH)
-
-            gameEntry.addReBuy(PaymentMethod.CARD)
-            gameEntry.addReBuy(PaymentMethod.POINTS)
-            gameEntry.addReBuy(PaymentMethod.CASH)
-
-            gameEntry.buyInRecords shouldHaveSize 4 // INITIAL 1개 + RE_BUY 3개
-            gameEntry.reBuyCount shouldBe 3
-        }
-
-        "리바이 횟수를 계산할 수 있다" {
-            val store = createStore()
-            val game = createGame(store)
-            val gameSession = createGameSession(store, game)
-            val player = createPlayer("홍길동")
-            val gameEntry = GameEntry.create(gameSession, player, PaymentMethod.CASH)
-
-            gameEntry.reBuyCount shouldBe 0
-
-            gameEntry.addReBuy(PaymentMethod.CARD)
-            gameEntry.reBuyCount shouldBe 1
-
-            gameEntry.addReBuy(PaymentMethod.CASH)
-            gameEntry.reBuyCount shouldBe 2
-        }
-
-        "SIT_OUT 상태에서는 리바이할 수 없다" {
-            val store = createStore()
-            val game = createGame(store)
-            val gameSession = createGameSession(store, game)
-            val player = createPlayer("홍길동")
-            val gameEntry = GameEntry.create(gameSession, player, PaymentMethod.CASH)
-
-            gameEntry.sitOut()
-
-            shouldThrow<Exception> {
-                gameEntry.addReBuy(PaymentMethod.CARD)
-            }
-        }
+    "금액이 범위를 벗어나면 거부한다" {
+        shouldThrow<TexholException> { entry(-1) }.detail.details["field"] shouldBe "amount"
+        codeOf { entry(100_000_001) } shouldBe TexholErrorCode.INVALID_INPUT
     }
 
-    "게임 참가 상태 변경할 때" - {
-        "참가자를 SIT_OUT 상태로 변경할 수 있다" {
-            val store = createStore()
-            val game = createGame(store)
-            val gameSession = createGameSession(store, game)
-            val player = createPlayer("홍길동")
-            val gameEntry = GameEntry.create(gameSession, player, PaymentMethod.CASH)
+    "한도를 넘는 리바이는 확인해야 기록한다" {
+        val entry = entry()
+        entry.rebuy(limit = 1)
 
-            gameEntry.sitOut()
+        codeOf { entry.rebuy(limit = 1) } shouldBe TexholErrorCode.REBUY_LIMIT_EXCEEDED
+        entry.rebuy(limit = 1, allow = true)
 
-            gameEntry.status shouldBe GameEntryStatus.SIT_OUT
-        }
-
-        "SIT_OUT 상태에서 다시 게임으로 복귀할 수 있다" {
-            val store = createStore()
-            val game = createGame(store)
-            val gameSession = createGameSession(store, game)
-            val player = createPlayer("홍길동")
-            val gameEntry = GameEntry.create(gameSession, player, PaymentMethod.CASH)
-
-            gameEntry.sitOut()
-            gameEntry.returnToGame()
-
-            gameEntry.status shouldBe GameEntryStatus.ALIVE
-        }
+        entry.rebuyCount shouldBe 2
     }
 
-    "플레이어 변경할 때" - {
-        "참가자의 플레이어를 변경할 수 있다" {
-            val store = createStore()
-            val game = createGame(store)
-            val gameSession = createGameSession(store, game)
-            val player1 = createPlayer("홍길동")
-            val player2 = createPlayer("김철수")
-            val gameEntry = GameEntry.create(gameSession, player1, PaymentMethod.CASH)
+    "한도 0은 첫 리바이부터 확인하고 null은 제한이 없다" {
+        codeOf { entry().rebuy(limit = 0) } shouldBe TexholErrorCode.REBUY_LIMIT_EXCEEDED
+        entry().apply { repeat(10) { rebuy(limit = null) } }.rebuyCount shouldBe 10
+    }
 
-            gameEntry.changePlayer(player2)
+    "아웃이면 리바이할 수 없고 되돌리면 할 수 있다" {
+        val entry = entry().apply { changeOut(true) }
 
-            gameEntry.player shouldBe player2
-        }
+        codeOf { entry.rebuy(limit = null) } shouldBe TexholErrorCode.ENTRY_OUT
+        entry.changeOut(false)
+        entry.rebuy(limit = null)
 
-        "플레이어를 변경해도 바이인 기록은 유지된다" {
-            val store = createStore()
-            val game = createGame(store)
-            val gameSession = createGameSession(store, game)
-            val player1 = createPlayer("홍길동")
-            val player2 = createPlayer("김철수")
-            val gameEntry = GameEntry.create(gameSession, player1, PaymentMethod.CASH)
-            gameEntry.addReBuy(PaymentMethod.CARD)
-
-            gameEntry.changePlayer(player2)
-
-            gameEntry.buyInRecords shouldHaveSize 2
-            gameEntry.reBuyCount shouldBe 1
-        }
+        entry.rebuyCount shouldBe 1
     }
 })
