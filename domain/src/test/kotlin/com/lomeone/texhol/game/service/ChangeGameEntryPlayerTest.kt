@@ -28,7 +28,7 @@ class ChangeGameEntryPlayerTest : BehaviorSpec({
         val gameEntryId = 1L
         val store = Store(name = "강남점", location = "서울 강남구", address = null, imageUrl = "")
         val game = Game(store = store, name = "NLH", scheduleType = ScheduleType.DAILY, dayOfWeek = null, description = null)
-        val gameSession = GameSession.create(store = store, game = game, session = 1)
+        val gameSession = GameSession.create(store = store, game = game, round = 1, businessDate = java.time.LocalDate.of(2026, 12, 30))
         val oldPlayer = Player(nickname = "홍길동")
         val newPlayer = Player(nickname = "김철수")
         val gameEntry = GameEntry.create(gameSession, oldPlayer, PaymentMethod.CASH)
@@ -72,7 +72,7 @@ class ChangeGameEntryPlayerTest : BehaviorSpec({
         val gameEntryId = 1L
         val store = Store(name = "강남점", location = "서울 강남구", address = null, imageUrl = "")
         val game = Game(store = store, name = "NLH", scheduleType = ScheduleType.DAILY, dayOfWeek = null, description = null)
-        val gameSession = GameSession.create(store = store, game = game, session = 1)
+        val gameSession = GameSession.create(store = store, game = game, round = 1, businessDate = java.time.LocalDate.of(2026, 12, 30))
         val oldPlayer = Player(nickname = "홍길동")
         val newPlayer = Player(id = 2L, nickname = "김철수")
         val gameEntry = GameEntry.create(gameSession, oldPlayer, PaymentMethod.CASH)

@@ -2,13 +2,46 @@ package com.lomeone.texhol.game.repository
 
 import com.lomeone.texhol.game.entity.Game
 import com.lomeone.texhol.game.entity.GameSession
-import com.lomeone.texhol.game.entity.GameSessionStatus
 import com.lomeone.texhol.store.entity.Store
+import jakarta.persistence.LockModeType
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
+import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.query.Param
+import java.time.LocalDate
 
 interface GameSessionRepository : JpaRepository<GameSession, Long> {
-    fun findByStoreAndStatus(store: Store, status: GameSessionStatus): List<GameSession>
-    fun findByStore(store: Store): List<GameSession>
-    fun findByGame(game: Game): List<GameSession>
-    fun existsByStoreAndGameAndSession(store: Store, game: Game, session: Int): Boolean
+    fun findByStoreAndBusinessDate(store: Store, businessDate: LocalDate): List<GameSession>
+
+    /** 게임 안의 변경은 먼저 이 행을 잠근다. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from GameSession s where s.id = :id")
+    fun findForUpdate(@Param("id") id: Long): GameSession?
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from GameSession s where s.store = :store and s.businessDate = :date order by s.id")
+    fun findForUpdateByDate(@Param("store") store: Store, @Param("date") date: LocalDate): List<GameSession>
+
+    @Query("select coalesce(max(s.round), 0) from GameSession s where s.game = :game and s.businessDate = :date")
+    fun lastRound(@Param("game") game: Game, @Param("date") date: LocalDate): Int
+
+    @Query(
+        "select s.id as sessionId, " +
+            "(select count(r) from Reservation r where r.gameSession = s " +
+            "and r.status = com.lomeone.texhol.reservation.entity.ReservationStatus.WAITING) as waiting, " +
+            "(select count(e) from GameEntry e where e.gameSession = s) as entries, " +
+            "(select count(a) from GameEntry a where a.gameSession = s " +
+            "and a.status = com.lomeone.texhol.game.entity.GameEntryStatus.ALIVE) as active, " +
+            "(select count(b) from GameEntry t join t._buyInRecords b where t.gameSession = s) as buyIns " +
+            "from GameSession s where s in :sessions"
+    )
+    fun countBySessions(@Param("sessions") sessions: Collection<GameSession>): List<GameSessionCounts>
+}
+
+interface GameSessionCounts {
+    val sessionId: Long
+    val waiting: Long
+    val entries: Long
+    val active: Long
+    val buyIns: Long
 }

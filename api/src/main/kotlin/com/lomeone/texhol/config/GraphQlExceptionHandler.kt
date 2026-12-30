@@ -32,9 +32,14 @@ class GraphQlExceptionHandler : DataFetcherExceptionHandler {
             .message(code)
             .path(handlerParameters.path)
             .location(handlerParameters.sourceLocation)
-            .extensions(mapOf("code" to code))
+            .extensions(extensionsOf(code, exception))
             .build()
         return CompletableFuture.completedFuture(DataFetcherExceptionHandlerResult.newResult(error).build())
+    }
+
+    private fun extensionsOf(code: String, exception: Throwable): Map<String, Any> {
+        val field = (exception as? TexholException)?.detail?.details?.get("field")
+        return if (field == null) mapOf("code" to code) else mapOf("code" to code, "field" to field)
     }
 
     /** DGS가 리졸버를 리플렉션·CompletableFuture로 부르면 원래 예외가 감싸여 온다. */

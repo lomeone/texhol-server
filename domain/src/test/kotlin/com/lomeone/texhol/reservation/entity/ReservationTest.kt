@@ -29,7 +29,8 @@ class ReservationTest : FreeSpec({
     fun createGameSession(store: Store, game: Game) = GameSession.create(
         store = store,
         game = game,
-        session = 1
+        round = 1,
+        businessDate = java.time.LocalDate.of(2026, 12, 30)
     )
 
     fun createPlayer(nickname: String) = Player(nickname = nickname)

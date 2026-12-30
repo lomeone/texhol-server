@@ -1,0 +1,113 @@
+# 형식: 날짜 "YYYY-MM-DD"(영업일), 시각 "HH:mm", 금액은 원 단위 정수.
+# 영업일은 한국 시간 06:00 전이면 전날이다. 스태프는 현재 영업일의 게임만 다룬다.
+
+"게임 종류. 입력 길이: name 30, description 1000. 금액 0~100,000,000, rebuyLimit 0~999, minPlayers 1~999."
+type Game {
+    id: ID!
+    name: String!
+    scheduleType: ScheduleType!
+    "1=월 … 7=일. WEEKLY일 때만."
+    dayOfWeek: Int
+    startTime: String!
+    buyInAmount: Int!
+    rebuyAmount: Int!
+    "null이면 제한 없음, 0이면 첫 리바이부터 경고."
+    rebuyLimit: Int
+    minPlayers: Int
+    "카카오톡 봇 안내문."
+    description: String
+    active: Boolean!
+    "오늘 열면 몇 부가 되는지."
+    nextRound: Int!
+}
+
+enum ScheduleType {
+    DAILY
+    WEEKLY
+    MONTHLY
+    CUSTOM
+}
+
+type BusinessDay {
+    date: String!
+    "06:00 기준 시간순, 종료는 뒤."
+    gameSessions: [GameSession!]!
+}
+
+"게임 한 회차."
+type GameSession {
+    id: ID!
+    businessDate: String!
+    game: Game!
+    round: Int!
+    startTime: String!
+    status: GameSessionStatus!
+    "대기 예약 수"
+    waitingCount: Int!
+    "참가 인원"
+    entryCount: Int!
+    "참가 중(아웃이 아닌) 인원"
+    activeCount: Int!
+    "바인 + 리바이 횟수"
+    totalEntries: Int!
+}
+
+enum GameSessionStatus {
+    "예약 접수 중"
+    RECRUITING
+    "예약 마감"
+    EARLY_CLOSE
+    "종료"
+    CLOSED
+}
+
+extend type Query {
+    "현재 영업일의 게임."
+    businessDay: BusinessDay!
+    "스태프가 지난 영업일의 게임을 열면 FORBIDDEN."
+    gameSession(id: ID!): GameSession!
+    games(includeInactive: Boolean = false): [Game!]!
+}
+
+extend type Mutation {
+    openGameSession(input: OpenGameSessionInput!): GameSessionPayload!
+    "같은 상태를 다시 보내면 성공. CLOSED→EARLY_CLOSE는 점장만, CLOSED→RECRUITING은 INVALID_STATUS_CHANGE. 종료하면 대기 예약이 취소된다."
+    updateGameSessionStatus(input: UpdateGameSessionStatusInput!): GameSessionPayload!
+    "그 영업일의 남은 게임을 모두 종료한다. 스태프는 직전 영업일까지."
+    closeBusinessDay(input: CloseBusinessDayInput!): BusinessDay!
+    createGame(input: GameInput!): Game! @ownerOnly
+    updateGame(id: ID!, input: GameInput!): Game! @ownerOnly
+}
+
+input OpenGameSessionInput {
+    "클라이언트가 만드는 UUID(64자 이내). 같은 값 재전송은 다시 열지 않는다."
+    clientRequestId: ID!
+    gameId: ID!
+    startTime: String!
+}
+
+input UpdateGameSessionStatusInput {
+    gameSessionId: ID!
+    status: GameSessionStatus!
+}
+
+input CloseBusinessDayInput {
+    date: String!
+}
+
+type GameSessionPayload {
+    gameSession: GameSession!
+}
+
+input GameInput {
+    name: String!
+    scheduleType: ScheduleType!
+    dayOfWeek: Int
+    startTime: String!
+    buyInAmount: Int!
+    rebuyAmount: Int!
+    rebuyLimit: Int
+    minPlayers: Int
+    description: String
+    active: Boolean!
+}

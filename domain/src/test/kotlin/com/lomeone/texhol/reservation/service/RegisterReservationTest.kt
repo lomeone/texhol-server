@@ -29,7 +29,7 @@ class RegisterReservationTest : BehaviorSpec({
         val reservationId = 1L
         val store = Store(name = "강남점", location = "서울 강남구", address = null, imageUrl = "")
         val game = Game(store = store, name = "NLH", scheduleType = ScheduleType.DAILY, dayOfWeek = null, description = null)
-        val gameSession = GameSession.create(store = store, game = game, session = 1)
+        val gameSession = GameSession.create(store = store, game = game, round = 1, businessDate = java.time.LocalDate.of(2026, 12, 30))
         val player = Player(nickname = "홍길동")
         val reservation = Reservation(gameSession = gameSession, player = player, time = "19:00")
 
@@ -77,7 +77,7 @@ class RegisterReservationTest : BehaviorSpec({
         val reservationId = 1L
         val store = Store(name = "강남점", location = "서울 강남구", address = null, imageUrl = "")
         val game = Game(store = store, name = "NLH", scheduleType = ScheduleType.DAILY, dayOfWeek = null, description = null)
-        val gameSession = GameSession.create(store = store, game = game, session = 1)
+        val gameSession = GameSession.create(store = store, game = game, round = 1, businessDate = java.time.LocalDate.of(2026, 12, 30))
         val player = Player(id = 1L, nickname = "홍길동")
         val reservation = Reservation(gameSession = gameSession, player = player, time = "19:00")
 

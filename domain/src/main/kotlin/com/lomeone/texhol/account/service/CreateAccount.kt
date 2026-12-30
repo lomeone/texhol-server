@@ -5,6 +5,7 @@ import com.lomeone.texhol.account.entity.AccountRole
 import com.lomeone.texhol.account.repository.AccountRepository
 import com.lomeone.texhol.common.TexholErrorCode
 import com.lomeone.texhol.common.TexholException
+import com.lomeone.texhol.common.invalidInput
 import com.lomeone.texhol.common.TexholTransactional
 import com.lomeone.texhol.store.repository.StoreRepository
 import io.github.oshai.kotlinlogging.KotlinLogging
@@ -26,7 +27,7 @@ class CreateAccount(
         val name = command.name.trim()
         Credentials.requireValid(loginId, command.password)
         if (name.isEmpty() || name.length > MAX_NAME_LENGTH) {
-            throw TexholException(TexholErrorCode.INVALID_INPUT, mapOf("field" to "name"))
+            throw invalidInput("name")
         }
         val store = storeRepository.findByIdOrNull(command.storeId)
             ?: throw TexholException(TexholErrorCode.NOT_FOUND)

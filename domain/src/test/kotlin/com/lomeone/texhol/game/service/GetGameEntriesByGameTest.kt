@@ -26,7 +26,7 @@ class GetGameEntriesByGameTest : BehaviorSpec({
         val gameSessionId = 1L
         val store = Store(name = "강남점", location = "서울 강남구", address = null, imageUrl = "")
         val game = Game(store = store, name = "NLH", scheduleType = ScheduleType.DAILY, dayOfWeek = null, description = null)
-        val gameSession = GameSession.create(store = store, game = game, session = 1)
+        val gameSession = GameSession.create(store = store, game = game, round = 1, businessDate = java.time.LocalDate.of(2026, 12, 30))
         val player1 = Player(nickname = "홍길동")
         val player2 = Player(nickname = "김철수")
         val player3 = Player(nickname = "이영희")
@@ -56,7 +56,7 @@ class GetGameEntriesByGameTest : BehaviorSpec({
         val gameSessionId = 1L
         val store = Store(name = "강남점", location = "서울 강남구", address = null, imageUrl = "")
         val game = Game(store = store, name = "NLH", scheduleType = ScheduleType.DAILY, dayOfWeek = null, description = null)
-        val gameSession = GameSession.create(store = store, game = game, session = 1)
+        val gameSession = GameSession.create(store = store, game = game, round = 1, businessDate = java.time.LocalDate.of(2026, 12, 30))
 
         every { gameSessionRepository.findByIdOrNull(gameSessionId) } returns gameSession
         every { gameEntryRepository.findByGameSession(gameSession) } returns emptyList()
